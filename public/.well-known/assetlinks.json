@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.aistudio.sjcccmbengwi.kjqwpx",
+      "sha256_cert_fingerprints": [
+        "F9:22:D8:B2:37:79:8D:FA:66:E9:EA:20:37:3A:0B:91:98:42:87:62:7E:ED:34:F2:89:70:13:8A:18:9E:01:D9"
+      ]
+    }
+  }
+]

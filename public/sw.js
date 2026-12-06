@@ -73,6 +73,7 @@ const CACHEABLE_EXTENSIONS = new Set([
 
 /** Directory prefixes that must never be cached (source/dev artefacts) */
 const EXCLUDED_PATH_PREFIXES = [
+  "/.well-known/",
   "/node_modules/", "/.vscode/", "/.github/", "/.idea/", "/.git/",
   "/test/", "/tests/", "/spec/", "/coverage/", "/build/", "/src/utils/",
 ];

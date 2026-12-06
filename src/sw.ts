@@ -163,8 +163,9 @@ function classifyRequest(request: Request, url: URL): RequestClassification {
         return 'pass-through';
     }
 
-    // 3. Sensitive / External dynamic APIs that must NEVER be cached
+    // 3. Sensitive / Well-Known / External dynamic APIs that must NEVER be cached
     if (
+        pathname.startsWith('/.well-known/') ||
         pathname.startsWith('/api/') ||
         pathname.startsWith('/auth/') ||
         url.hostname.includes('formspree.io') ||
