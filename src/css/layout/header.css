@@ -7,7 +7,9 @@
   left: 0;
   width: 100%;
   z-index: var(--z-header, 1000);
-  height: var(--header-height);
+  height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
+  padding-top: var(--safe-area-top, env(safe-area-inset-top, 0px));
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   background: transparent;
@@ -59,7 +61,7 @@ html.dark-mode #mainHeader.scrolled {
   top: 0;
   left: 0;
   width: 100%;
-  height: calc(var(--header-height) + var(--blur-extension));
+  height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)) + var(--blur-extension));
   z-index: -1;
   pointer-events: none;
   backdrop-filter: blur(var(--blur-intensity, 3px)) saturate(110%);
@@ -191,7 +193,7 @@ html.dark-mode #mainHeader::after {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 20px;
+  padding: 0 max(20px, env(safe-area-inset-right, 0px)) 0 max(20px, env(safe-area-inset-left, 0px));
   width: 100%;
   max-width: 1440px;
   box-sizing: border-box;
@@ -556,7 +558,7 @@ html.dark-mode .header-theme-toggle {
     top: 0;
     left: 0;
     width: 100%;
-    height: calc(var(--header-height) + var(--blur-extension));
+    height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)) + var(--blur-extension));
     z-index: -1;
     pointer-events: none;
     backdrop-filter: blur(var(--blur-intensity, 3px));
@@ -573,6 +575,76 @@ html.dark-mode .header-theme-toggle {
   #mainHeader.scrolled::before {
     backdrop-filter: blur(var(--blur-intensity, 8px));
     -webkit-backdrop-filter: blur(var(--blur-intensity, 8px));
+  }
+}
+
+/* Extend progressive blur solid anchor across the notch/status-bar inset */
+@supports (padding-top: env(safe-area-inset-top)) {
+  #mainHeader::before {
+    --header-total-height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
+    background: linear-gradient(
+      to bottom,
+      rgba(6, 20, 43, 0.24) 0px,
+      rgba(6, 20, 43, 0.18) var(--header-total-height),
+      rgba(6, 20, 43, 0.10) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.35)),
+      rgba(6, 20, 43, 0.03) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.70)),
+      rgba(6, 20, 43, 0) 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      black 0px,
+      black var(--header-total-height),
+      rgba(0, 0, 0, 0.90) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.20)),
+      rgba(0, 0, 0, 0.70) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.42)),
+      rgba(0, 0, 0, 0.42) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.65)),
+      rgba(0, 0, 0, 0.16) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.85)),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      black 0px,
+      black var(--header-total-height),
+      rgba(0, 0, 0, 0.90) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.20)),
+      rgba(0, 0, 0, 0.70) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.42)),
+      rgba(0, 0, 0, 0.42) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.65)),
+      rgba(0, 0, 0, 0.16) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.85)),
+      transparent 100%
+    );
+  }
+
+  body.dark-mode #mainHeader::before,
+  html.dark-mode #mainHeader::before {
+    background: linear-gradient(
+      to bottom,
+      rgba(2, 12, 26, 0.32) 0px,
+      rgba(2, 12, 26, 0.25) var(--header-total-height),
+      rgba(2, 12, 26, 0.14) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.35)),
+      rgba(2, 12, 26, 0.04) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.70)),
+      rgba(2, 12, 26, 0) 100%
+    );
+  }
+
+  #mainHeader.scrolled::before {
+    background: linear-gradient(
+      to bottom,
+      rgba(6, 20, 43, 0.48) 0px,
+      rgba(6, 20, 43, 0.40) var(--header-total-height),
+      rgba(6, 20, 43, 0.22) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.35)),
+      rgba(6, 20, 43, 0.08) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.70)),
+      rgba(6, 20, 43, 0) 100%
+    );
+  }
+
+  body.dark-mode #mainHeader.scrolled::before,
+  html.dark-mode #mainHeader.scrolled::before {
+    background: linear-gradient(
+      to bottom,
+      rgba(2, 12, 26, 0.58) 0px,
+      rgba(2, 12, 26, 0.48) var(--header-total-height),
+      rgba(2, 12, 26, 0.26) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.35)),
+      rgba(2, 12, 26, 0.09) calc(var(--header-total-height) + calc(var(--blur-extension) * 0.70)),
+      rgba(2, 12, 26, 0) 100%
+    );
   }
 }
 

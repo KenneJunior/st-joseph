@@ -592,7 +592,10 @@ dialog.notification-guide-overlay,
   height: 100% !important;
   max-height: 100dvh !important;
   margin: 0 !important;
-  padding: clamp(16px, 3vw, 24px);
+  padding: max(clamp(16px, 3vw, 24px), calc(12px + env(safe-area-inset-top, 0px)))
+           max(clamp(16px, 3vw, 24px), env(safe-area-inset-right, 0px))
+           max(clamp(16px, 3vw, 24px), calc(12px + env(safe-area-inset-bottom, 0px)))
+           max(clamp(16px, 3vw, 24px), env(safe-area-inset-left, 0px));
   border: none;
   background: transparent;
   z-index: 100010;

@@ -113,7 +113,10 @@
 
     /* Sticky Navigation */
     #mainHeader {
-        padding: 0.55rem 1rem;
+        padding: calc(0.55rem + var(--safe-area-top, env(safe-area-inset-top, 0px)))
+                 max(1rem, env(safe-area-inset-right, 0px))
+                 0.55rem
+                 max(1rem, env(safe-area-inset-left, 0px));
     }
     
     .logo-container {
@@ -423,9 +426,12 @@
 
     /* ─── Sticky Header (Strictly under 15% mobile viewport cap) ─── */
     #mainHeader {
-        padding: 0.4rem 0.75rem;
+        padding: calc(0.4rem + var(--safe-area-top, env(safe-area-inset-top, 0px)))
+                 max(0.75rem, env(safe-area-inset-right, 0px))
+                 0.4rem
+                 max(0.75rem, env(safe-area-inset-left, 0px));
         height: auto;
-        min-height: 48px;
+        min-height: calc(48px + var(--safe-area-top, env(safe-area-inset-top, 0px)));
     }
 
     .header-inner {

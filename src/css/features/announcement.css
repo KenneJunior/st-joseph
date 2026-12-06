@@ -277,7 +277,7 @@ body.dark-mode,
 
 .announcement-bar {
   position: fixed;
-  top: var(--header-height, 72px);
+  top: calc(var(--header-height, 72px) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
   left: 0;
   width: 100%;
   z-index: var(--z-banner, 4000);

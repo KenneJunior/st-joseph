@@ -78,6 +78,7 @@
     --radius-lg: 16px;
     --radius-md: 10px;
     --header-height: 64px;
+    --safe-area-top: env(safe-area-inset-top, 0px);
 
     /* ─── 7. Document Density & Controlled Scaling Architecture ─── */
     --prospectus-zoom: 1;

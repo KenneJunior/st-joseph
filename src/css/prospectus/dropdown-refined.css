@@ -17,7 +17,7 @@
 }
 
 body {
-    padding-top: var(--header-height, 64px) !important;
+    padding-top: calc(var(--header-height, 64px) + var(--safe-area-top, env(safe-area-inset-top, 0px))) !important;
 }
 
 /* ─── Global Viewport Horizontal Scroll Prevention ─── */

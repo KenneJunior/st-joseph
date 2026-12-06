@@ -20,7 +20,7 @@ body.drawer-open {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 0 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     margin: 0 auto;
     gap: 12px;
   }
@@ -326,7 +326,7 @@ body.drawer-open {
     visibility: hidden;
     pointer-events: none;
     background: rgba(7, 24, 46, 0.68);
-    padding: 72px 20px 24px 20px;
+    padding: calc(72px + env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) 24px 20px;
     box-shadow: -8px 0 30px rgba(0, 0, 0, 0.22);
     transition: right 0.4s cubic-bezier(0.4, 0, 0.2, 1),
                 visibility 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -606,7 +606,7 @@ body.drawer-open {
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 0 16px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     gap: 10px;
   }
 
@@ -1316,7 +1316,7 @@ body.drawer-open {
     height: 100dvh !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch;
-    padding-top: 68px !important;
+    padding-top: calc(68px + env(safe-area-inset-top, 0px)) !important;
     padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)) !important;
     box-sizing: border-box !important;
     gap: 6px !important;
@@ -1349,7 +1349,7 @@ body.drawer-open {
 /* ---------- MAX 480px (Mobile Phones) ---------- */
 @media (max-width: 480px) {
   .header-inner {
-    padding: 0 12px;
+    padding: 0 max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px));
     gap: 8px;
     width: 100%;
     max-width: 100%;
@@ -1405,7 +1405,7 @@ body.drawer-open {
 
   #navMenu {
     width: min(290px, 84vw);
-    padding: 64px 14px 20px 14px;
+    padding: calc(64px + env(safe-area-inset-top, 0px)) max(14px, env(safe-area-inset-right, 0px)) 20px 14px;
     gap: 4px;
   }
 
@@ -1427,7 +1427,7 @@ body.drawer-open {
 /* ---------- MAX 360px (Very Narrow Viewports) ---------- */
 @media (max-width: 360px) {
   .header-inner {
-    padding: 0 8px;
+    padding: 0 max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
     gap: 6px;
     width: 100%;
     max-width: 100%;

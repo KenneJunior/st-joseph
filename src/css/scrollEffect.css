@@ -33,7 +33,7 @@
     align-items: center;
     justify-content: space-around;
     box-sizing: border-box;
-    padding-top: clamp(4.5rem, 8vh, 6.5rem);
+    padding-top: calc(clamp(4.5rem, 8vh, 6.5rem) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
     padding-bottom: clamp(1rem, 2.5vh, 2rem);
 }
 
