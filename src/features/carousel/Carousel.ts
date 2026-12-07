@@ -178,6 +178,8 @@ export class Carousel {
     private isAutoplayPaused = false;
 
     private progressBar: HTMLElement | null = null;
+    private captionRestoreBtn: HTMLButtonElement | null = null;
+    private captionsHidden = false;
     private isTrackHovered = false;
     private focusedSlide: HTMLElement | null = null;
 
@@ -228,6 +230,8 @@ export class Carousel {
 
     private handlePrevClick: ((e: MouseEvent) => void) | null = null;
     private handleNextClick: ((e: MouseEvent) => void) | null = null;
+    private handleCaptionClick: ((e: MouseEvent) => void) | null = null;
+    private handleCaptionRestoreClick: ((e: MouseEvent) => void) | null = null;
 
     private thumbScrollPrevBtn: HTMLButtonElement | null = null;
     private thumbScrollNextBtn: HTMLButtonElement | null = null;
@@ -312,6 +316,7 @@ export class Carousel {
     private init(): void {
         this.setupSemantics();
         this.setupProgressBar();
+        this.setupCaptionToggle();
         this.setupThumbnails();
 
         this.measureGeometry();
@@ -356,6 +361,72 @@ export class Carousel {
             this.container.appendChild(track);
             this.progressBar = bar;
         }
+    }
+
+    /**
+     * Initializes caption close/restore controls so users can dismiss
+     * text boxes to view campus photos unobstructed.
+     */
+    private setupCaptionToggle(): void {
+        if (!this.container) return;
+
+        let restoreBtn = this.container.querySelector<HTMLButtonElement>('.carousel-caption-restore');
+        if (!restoreBtn) {
+            restoreBtn = document.createElement('button');
+            restoreBtn.type = 'button';
+            restoreBtn.className = 'carousel-caption-restore';
+            restoreBtn.setAttribute('aria-label', 'Show photo captions');
+            restoreBtn.setAttribute('aria-pressed', 'false');
+            restoreBtn.hidden = true;
+            restoreBtn.innerHTML = `
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span>Show caption</span>
+            `;
+            this.container.appendChild(restoreBtn);
+        }
+        this.captionRestoreBtn = restoreBtn;
+
+        this.handleCaptionClick = (e: MouseEvent): void => {
+            const target = e.target as HTMLElement | null;
+            const closeBtn = target?.closest<HTMLButtonElement>('.carousel-caption-close');
+            if (!closeBtn || !this.container?.contains(closeBtn)) return;
+
+            e.preventDefault();
+            e.stopPropagation();
+            this.setCaptionsHidden(true);
+        };
+
+        this.handleCaptionRestoreClick = (e: MouseEvent): void => {
+            e.preventDefault();
+            e.stopPropagation();
+            this.setCaptionsHidden(false);
+        };
+
+        this.container.addEventListener('click', this.handleCaptionClick);
+        this.captionRestoreBtn.addEventListener('click', this.handleCaptionRestoreClick);
+    }
+
+    public setCaptionsHidden(hidden: boolean): void {
+        this.captionsHidden = hidden;
+        this.container?.classList.toggle('captions-hidden', hidden);
+
+        if (this.captionRestoreBtn) {
+            this.captionRestoreBtn.hidden = !hidden;
+            this.captionRestoreBtn.setAttribute('aria-pressed', hidden ? 'true' : 'false');
+        }
+
+        if (hidden) {
+            const active = document.activeElement as HTMLElement | null;
+            if (active?.closest('.carousel-caption-close')) {
+                this.captionRestoreBtn?.focus({ preventScroll: true });
+            }
+        }
+    }
+
+    public areCaptionsHidden(): boolean {
+        return this.captionsHidden;
     }
 
     // =========================================================================
@@ -1339,6 +1410,12 @@ export class Carousel {
                 ) ||
                 target?.closest(
                     '.carousel-thumb'
+                ) ||
+                target?.closest(
+                    '.carousel-caption-close'
+                ) ||
+                target?.closest(
+                    '.carousel-caption-restore'
                 )
             ) {
                 return;
@@ -1728,7 +1805,9 @@ export class Carousel {
             const target = e.target as HTMLElement | null;
             if (
                 target?.closest('.carousel-btn') ||
-                target?.closest('.carousel-thumb')
+                target?.closest('.carousel-thumb') ||
+                target?.closest('.carousel-caption-close') ||
+                target?.closest('.carousel-caption-restore')
             ) {
                 return;
             }
@@ -2537,6 +2616,18 @@ export class Carousel {
                 this.handleNextClick
             );
         }
+
+        if (this.container && this.handleCaptionClick) {
+            this.container.removeEventListener('click', this.handleCaptionClick);
+        }
+
+        if (this.captionRestoreBtn && this.handleCaptionRestoreClick) {
+            this.captionRestoreBtn.removeEventListener('click', this.handleCaptionRestoreClick);
+        }
+        this.captionRestoreBtn?.remove();
+        this.captionRestoreBtn = null;
+        this.handleCaptionClick = null;
+        this.handleCaptionRestoreClick = null;
 
         // ---------------------------------------------------------------------
         // Thumbnails

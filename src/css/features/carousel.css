@@ -560,11 +560,104 @@
         transform 440ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Close (X) button inside caption text box */
+.carousel-caption-close {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.12);
+    color: rgba(255, 255, 255, 0.88);
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        color 180ms ease,
+        transform 180ms ease;
+}
+
+.carousel-caption-close:hover,
+.carousel-caption-close:focus-visible {
+    background: rgba(214, 173, 85, 0.28);
+    border-color: rgba(214, 173, 85, 0.78);
+    color: #ffffff;
+    transform: scale(1.08);
+    outline: none;
+}
+
+.carousel-caption-close:active {
+    transform: scale(0.94);
+}
+
+/* Closed captions state across all slides so photos can be viewed clearly */
+.carousel-container.captions-hidden .carousel-slide .carousel-caption {
+    opacity: 0 !important;
+    visibility: hidden;
+    transform: translateY(16px) scale(0.97) !important;
+    pointer-events: none !important;
+    animation: none !important;
+}
+
+.carousel-container.captions-hidden .carousel-slide::before {
+    opacity: 0.28;
+}
+
+/* Subtle floating button to bring captions back after closing */
+.carousel-caption-restore {
+    position: absolute;
+    left: clamp(16px, 2.8vw, 32px);
+    bottom: clamp(16px, 2.8vw, 30px);
+    z-index: 12;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    background: rgba(6, 16, 34, 0.62);
+    color: rgba(255, 255, 255, 0.92);
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    backdrop-filter: blur(12px) saturate(150%);
+    -webkit-backdrop-filter: blur(12px) saturate(150%);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+    cursor: pointer;
+    transition:
+        background-color 180ms ease,
+        border-color 180ms ease,
+        transform 180ms ease,
+        opacity 180ms ease;
+}
+
+.carousel-caption-restore[hidden] {
+    display: none;
+}
+
+.carousel-caption-restore:hover,
+.carousel-caption-restore:focus-visible {
+    background: rgba(6, 16, 34, 0.82);
+    border-color: rgba(214, 173, 85, 0.75);
+    color: #ffffff;
+    transform: translateY(-1px);
+    outline: none;
+}
+
 /* Caption Kicker Badge */
 .carousel-kicker {
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    padding-right: 32px;
 
     font-family:
         Inter,
@@ -1142,6 +1235,20 @@
         -webkit-backdrop-filter: blur(16px) saturate(160%) !important;
         background: rgba(6, 16, 34, 0.58) !important;
         border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    }
+
+    .carousel-caption-close {
+        top: 8px;
+        right: 8px;
+        width: 24px;
+        height: 24px;
+    }
+
+    .carousel-caption-restore {
+        left: 12px;
+        bottom: 14px;
+        padding: 5px 10px;
+        font-size: 0.68rem;
     }
 
     .carousel-kicker {

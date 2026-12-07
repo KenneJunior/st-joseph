@@ -1,7 +1,8 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
 import { VirtualCampusMap } from '../../src/features/campus/VirtualCampusMap.ts';
 import { CAMPUS_ZONES } from '../../src/data/campusZones.ts';
+import { performanceManager } from '../../src/core/performance/PerformanceManager.ts';
 
 describe('VirtualCampusMap Marker Tooltips', () => {
     let dom: JSDOM;
@@ -143,5 +144,58 @@ describe('VirtualCampusMap Marker Tooltips', () => {
         expect(chapelPin.style.top).toBe(`${chapelZone.yPercent}%`);
         expect(workshopsPin.style.left).toBe(`${workshopsZone.xPercent}%`);
         expect(workshopsPin.style.top).toBe(`${workshopsZone.yPercent}%`);
+    });
+
+    it('defines subtle hover scale-up animation, staggered bounce-in keyframes, and color glow styles for hotspot markers', async () => {
+        const { readFileSync } = await import('fs');
+        const { resolve } = await import('path');
+        const css = readFileSync(resolve(process.cwd(), 'src/css/features/campus-map.css'), 'utf-8');
+
+        expect(css).toContain('@keyframes pin-bounce');
+        expect(css).toContain('animation: pin-bounce');
+        expect(css).toContain('--pin-index');
+        expect(css).toContain('.campus-map-interactive-container.is-pins-visible .map-hotspot-pin');
+        expect(css).toContain('@keyframes mapPinHoverScale');
+        expect(css).toContain('--pin-glow-rgb');
+        expect(css).toContain('--pin-hover-duration');
+        expect(css).toContain('.map-hotspot-pin:hover .map-pin-core');
+        expect(css).toContain('rgba(var(--pin-glow-rgb)');
+        expect(css).toContain('drop-shadow(');
+        expect(css).toContain('@media (prefers-reduced-motion: reduce)');
+    });
+
+    it('assigns sequential --pin-index custom properties and triggers is-pins-visible when the map enters the viewport', () => {
+        const capSpy = vi.spyOn(performanceManager, 'getCapabilities').mockReturnValue({
+            ...performanceManager.getCapabilities(),
+            allowComplexTransitions: true,
+        });
+
+        let observerCallback: IntersectionObserverCallback | null = null;
+        const container = dom.window.document.getElementById('campusMapContainer')!;
+
+        (globalThis as any).IntersectionObserver = class {
+            constructor(cb: IntersectionObserverCallback) {
+                observerCallback = cb;
+            }
+            observe() {}
+            unobserve() {}
+            disconnect() {}
+        };
+
+        new VirtualCampusMap('campusMapContainer');
+
+        const chapelPin = dom.window.document.getElementById('pin-chapel') as HTMLButtonElement;
+        const workshopsPin = dom.window.document.getElementById('pin-workshops') as HTMLButtonElement;
+        expect(chapelPin.style.getPropertyValue('--pin-index')).toBe('0');
+        expect(workshopsPin.style.getPropertyValue('--pin-index')).toBe('1');
+        expect(container.classList.contains('is-pins-visible')).toBe(false);
+
+        observerCallback?.(
+            [{ isIntersecting: true, target: container } as unknown as IntersectionObserverEntry],
+            {} as IntersectionObserver
+        );
+
+        expect(container.classList.contains('is-pins-visible')).toBe(true);
+        capSpy.mockRestore();
     });
 });

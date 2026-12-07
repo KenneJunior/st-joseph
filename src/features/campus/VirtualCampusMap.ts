@@ -7,6 +7,7 @@
  */
 
 import { HOME_SELECTORS } from '../../core/config/selectors.ts';
+import { performanceManager } from '../../core/performance/PerformanceManager.ts';
 import { motionSuspension } from '../../core/physics/MotionSuspension.ts';
 
 import { type CampusZone, CAMPUS_ZONES } from '../../data/campusZones.ts';
@@ -60,6 +61,7 @@ export class VirtualCampusMap {
     private isTourHoverPaused: boolean = false;
     private tourRemainingMs: number = 5000;
     private intersectionObserver: IntersectionObserver | null = null;
+    private pinsObserver: IntersectionObserver | null = null;
     private isNearViewport: boolean = false;
     private unsubscribeSuspension: (() => void) | null = null;
     private isTourWantedByUser: boolean = true;
@@ -173,6 +175,9 @@ export class VirtualCampusMap {
             this.intersectionObserver.observe(this.container);
         }
 
+        // Trigger staggered pin bounce-in entrance when the map section actually enters the viewport
+        this.initPinsVisibilityObserver();
+
         // Subscribe to global motion suspension (e.g., modals, tab hidden)
         this.unsubscribeSuspension = motionSuspension.subscribe('campusMap', (suspended) => {
             if (suspended) {
@@ -198,12 +203,43 @@ export class VirtualCampusMap {
         });
     }
 
+    private initPinsVisibilityObserver(): void {
+        if (!this.container) return;
+
+        const prefersReducedMotion =
+            typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const isLite = !performanceManager.getCapabilities().allowComplexTransitions;
+
+        if (prefersReducedMotion || isLite || typeof IntersectionObserver === 'undefined') {
+            this.container.classList.add('is-pins-visible');
+            return;
+        }
+
+        this.pinsObserver = new IntersectionObserver(
+            (entries) => {
+                for (const entry of entries) {
+                    if (entry.isIntersecting) {
+                        this.container?.classList.add('is-pins-visible');
+                        this.pinsObserver?.disconnect();
+                        this.pinsObserver = null;
+                        break;
+                    }
+                }
+            },
+            { threshold: 0.15, rootMargin: '0px 0px -20px 0px' }
+        );
+        this.pinsObserver.observe(this.container);
+    }
+
     /**
      * Initializes hover- and focus-triggered preview tooltips for each campus map pin.
      * Displays the area title, category, and quick summary tagline before clicking.
      */
     private initMarkerTooltips(): void {
-        this.markers.forEach((marker) => {
+        this.markers.forEach((marker, index) => {
+            marker.style.setProperty('--pin-index', String(index));
             const zoneId = marker.dataset.zoneId;
             if (!zoneId) return;
 
@@ -813,6 +849,10 @@ export class VirtualCampusMap {
         if (this.intersectionObserver) {
             this.intersectionObserver.disconnect();
             this.intersectionObserver = null;
+        }
+        if (this.pinsObserver) {
+            this.pinsObserver.disconnect();
+            this.pinsObserver = null;
         }
         if (this.unsubscribeSuspension) {
             this.unsubscribeSuspension();

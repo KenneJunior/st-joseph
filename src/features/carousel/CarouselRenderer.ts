@@ -35,6 +35,12 @@ export function renderCarouselSlides(
               </div>
               <div class="carousel-overlay"></div>
               <div class="carousel-caption">
+                <button type="button" class="carousel-caption-close" aria-label="Close caption to view photo" title="Close caption">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
+                </button>
                 <span class="carousel-kicker">${slide.kicker}</span>
                 <h3 class="carousel-title">${slide.title}</h3>
                 <p class="carousel-text">${slide.description}</p>

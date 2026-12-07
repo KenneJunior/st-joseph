@@ -217,6 +217,10 @@ body.dark-mode .campus-map-viewport {
 
 /* ─── Hotspot Pins ─── */
 .map-hotspot-pin {
+  --pin-glow-rgb: 214, 173, 85;
+  --pin-accent: #fbe59a;
+  --pin-hover-duration: 280ms;
+  --pin-hover-ease: cubic-bezier(0.22, 1, 0.36, 1);
   position: absolute;
   transform: translate(-50%, -50%);
   background: none;
@@ -228,14 +232,112 @@ body.dark-mode .campus-map-viewport {
   flex-direction: column;
   align-items: center;
   outline: none;
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              filter 0.35s ease,
-              z-index 0.25s ease,
-              opacity 0.25s ease;
-  will-change: transform, filter;
+  transition: transform var(--pin-hover-duration) var(--pin-hover-ease),
+              z-index 0.2s ease,
+              opacity 0.2s ease;
+  will-change: transform;
 }
 
-/* Interactive Zone Target Aura & Outline on Hover */
+.map-hotspot-pin:nth-of-type(1) { --pin-index: 0; }
+.map-hotspot-pin:nth-of-type(2) { --pin-index: 1; }
+.map-hotspot-pin:nth-of-type(3) { --pin-index: 2; }
+.map-hotspot-pin:nth-of-type(4) { --pin-index: 3; }
+.map-hotspot-pin:nth-of-type(5) { --pin-index: 4; }
+.map-hotspot-pin:nth-of-type(6) { --pin-index: 5; }
+
+/* Hide pins prior to viewport intersection so the bounce-in stagger starts cleanly */
+.campus-map-interactive-container.reveal:not(.revealed):not(.is-pins-visible) .map-hotspot-pin {
+  opacity: 0;
+  transform: translate(-50%, -50%) translateY(-20px) scale(0.85);
+}
+
+/* Staggered vertical bounce entrance once the map section enters the viewport */
+.campus-map-interactive-container.revealed .map-hotspot-pin,
+.campus-map-interactive-container.is-pins-visible .map-hotspot-pin {
+  animation: pin-bounce 640ms cubic-bezier(0.22, 1, 0.36, 1) calc(120ms + var(--pin-index, 0) * 85ms) backwards;
+}
+
+/* Zone-harmonized hover glow colors */
+.map-hotspot-pin[data-zone-id="chapel"] {
+  --pin-glow-rgb: 229, 185, 92;
+  --pin-accent: #fde68a;
+}
+
+.map-hotspot-pin[data-zone-id="workshops-electrical"] {
+  --pin-glow-rgb: 245, 158, 11;
+  --pin-accent: #fcd34d;
+}
+
+.map-hotspot-pin[data-zone-id="dormitories"] {
+  --pin-glow-rgb: 52, 211, 153;
+  --pin-accent: #a7f3d0;
+}
+
+.map-hotspot-pin[data-zone-id="classrooms"] {
+  --pin-glow-rgb: 96, 165, 250;
+  --pin-accent: #bfdbfe;
+}
+
+.map-hotspot-pin[data-zone-id="construction"] {
+  --pin-glow-rgb: 251, 146, 60;
+  --pin-accent: #fed7aa;
+}
+
+.map-hotspot-pin[data-zone-id="sports"] {
+  --pin-glow-rgb: 74, 222, 128;
+  --pin-accent: #bbf7d0;
+}
+
+@keyframes pin-bounce {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translateY(-20px) scale(0.85);
+  }
+  52% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(4px) scale(1.06);
+  }
+  76% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(-3px) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translateY(0) scale(1);
+  }
+}
+
+@keyframes mapPinHoverScale {
+  0% {
+    transform: scale(1);
+    filter: drop-shadow(0 3px 5px rgba(4, 12, 24, 0.32));
+  }
+  60% {
+    transform: scale(1.21);
+    filter: drop-shadow(0 10px 16px rgba(4, 12, 24, 0.56));
+  }
+  100% {
+    transform: scale(1.18);
+    filter: drop-shadow(0 8px 14px rgba(4, 12, 24, 0.50));
+  }
+}
+
+@keyframes mapPinActiveHoverScale {
+  0% {
+    transform: scale(1.10);
+    filter: drop-shadow(0 5px 8px rgba(4, 12, 24, 0.42));
+  }
+  60% {
+    transform: scale(1.27);
+    filter: drop-shadow(0 12px 20px rgba(4, 12, 24, 0.62));
+  }
+  100% {
+    transform: scale(1.24);
+    filter: drop-shadow(0 10px 18px rgba(4, 12, 24, 0.56));
+  }
+}
+
+/* Interactive Zone Target Aura & Color Glow on Hover */
 .map-hotspot-pin::before {
   content: "";
   position: absolute;
@@ -246,33 +348,41 @@ body.dark-mode .campus-map-viewport {
   margin-top: -29px;
   margin-left: -29px;
   border-radius: 50%;
-  border: 2px dashed rgba(214, 173, 85, 0.45);
-  background: radial-gradient(circle, rgba(214, 173, 85, 0.28) 0%, rgba(214, 173, 85, 0.08) 55%, transparent 75%);
+  border: 1.5px dashed rgba(var(--pin-glow-rgb), 0.5);
+  background: radial-gradient(
+    circle,
+    rgba(var(--pin-glow-rgb), 0.34) 0%,
+    rgba(var(--pin-glow-rgb), 0.12) 55%,
+    transparent 76%
+  );
   opacity: 0;
-  transform: scale(0.7);
-  transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.28s ease, box-shadow 0.28s ease;
+  transform: scale(0.72);
+  transition: opacity var(--pin-hover-duration) var(--pin-hover-ease),
+              transform var(--pin-hover-duration) var(--pin-hover-ease),
+              border-color var(--pin-hover-duration) ease,
+              box-shadow var(--pin-hover-duration) var(--pin-hover-ease);
   pointer-events: none;
 }
 
 .map-hotspot-pin:hover::before,
 .map-hotspot-pin:focus-visible::before {
   opacity: 1;
-  transform: scale(1.28);
-  border-color: rgba(240, 210, 139, 0.95);
-  box-shadow: 0 0 20px rgba(214, 173, 85, 0.55), inset 0 0 14px rgba(214, 173, 85, 0.25);
+  transform: scale(1.34);
+  border-color: rgba(var(--pin-glow-rgb), 0.9);
+  box-shadow:
+    0 0 24px rgba(var(--pin-glow-rgb), 0.58),
+    inset 0 0 14px rgba(var(--pin-glow-rgb), 0.25);
 }
 
 .map-hotspot-pin:hover,
 .map-hotspot-pin:focus-visible {
-  transform: translate(-50%, -50%) scale(1.15) translateY(-3px);
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
-  z-index: 20;
+  transform: translate(-50%, -50%) translateY(-2px);
+  z-index: 25;
 }
 
 .map-hotspot-pin.active,
 .map-hotspot-pin[aria-selected="true"] {
-  transform: translate(-50%, -50%) scale(1.18) translateY(-4px);
-  filter: drop-shadow(0 6px 16px rgba(200, 150, 62, 0.5));
+  transform: translate(-50%, -50%) translateY(-3px);
   z-index: 25;
 }
 
@@ -280,8 +390,7 @@ body.dark-mode .campus-map-viewport {
 .map-hotspot-pin.active:focus-visible,
 .map-hotspot-pin[aria-selected="true"]:hover,
 .map-hotspot-pin[aria-selected="true"]:focus-visible {
-  transform: translate(-50%, -50%) scale(1.24) translateY(-6px);
-  filter: drop-shadow(0 8px 22px rgba(200, 150, 62, 0.65));
+  transform: translate(-50%, -50%) translateY(-4px);
   z-index: 30;
 }
 
@@ -297,7 +406,7 @@ body.dark-mode .campus-map-viewport {
   background: rgba(201, 162, 41, 0.4);
   animation: mapPinPulse 2.4s infinite ease-out;
   pointer-events: none;
-  transition: background-color 0.35s ease, opacity 0.35s ease, transform 0.35s ease;
+  transition: background-color 220ms ease, opacity 220ms ease, transform 220ms ease;
 }
 
 @keyframes mapPinPulse {
@@ -342,13 +451,19 @@ body.dark-mode .campus-map-viewport {
   align-items: center;
   justify-content: center;
   font-size: 1rem;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 10px rgba(201, 162, 41, 0.4);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background 0.35s ease,
-              border-color 0.35s ease,
-              color 0.35s ease,
-              box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform, box-shadow;
+  filter: drop-shadow(0 3px 5px rgba(4, 12, 24, 0.32));
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.34), 0 0 8px rgba(201, 162, 41, 0.32);
+  transition: transform var(--pin-hover-duration) var(--pin-hover-ease),
+              filter var(--pin-hover-duration) var(--pin-hover-ease),
+              background var(--pin-hover-duration) ease,
+              border-color var(--pin-hover-duration) ease,
+              color var(--pin-hover-duration) ease,
+              box-shadow var(--pin-hover-duration) var(--pin-hover-ease);
+  will-change: transform, filter, box-shadow;
+}
+
+.map-pin-core i {
+  transition: transform var(--pin-hover-duration) var(--pin-hover-ease);
 }
 
 .map-hotspot-pin.active .map-pin-core,
@@ -356,91 +471,75 @@ body.dark-mode .campus-map-viewport {
   background: var(--gold-gradient, linear-gradient(135deg, #c8963e 0%, #e5b95c 100%));
   border-color: #ffffff;
   color: #07182e;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5), 0 0 22px rgba(201, 162, 41, 0.8), 0 0 35px rgba(240, 210, 139, 0.35);
-  transform: scale(1.12);
+  filter: drop-shadow(0 5px 8px rgba(4, 12, 24, 0.42));
+  box-shadow:
+    0 5px 16px rgba(0, 0, 0, 0.44),
+    0 0 20px rgba(201, 162, 41, 0.72),
+    0 0 30px rgba(var(--pin-glow-rgb), 0.34);
+  transform: scale(1.10);
 }
 
 .map-hotspot-pin:hover .map-pin-core,
 .map-hotspot-pin:focus-visible .map-pin-core {
-  border-color: #fbe59a;
-  outline: 2px solid rgba(214, 173, 85, 0.85);
-  outline-offset: 3px;
-  box-shadow:
-    0 0 0 4px rgba(214, 173, 85, 0.3),
-    0 8px 22px rgba(0, 0, 0, 0.5),
-    0 0 18px rgba(214, 173, 85, 0.7);
+  border-color: var(--pin-accent);
+  background: linear-gradient(135deg, rgba(10, 31, 63, 0.96) 0%, rgba(var(--pin-glow-rgb), 0.36) 100%);
   color: #ffffff;
+  transform: scale(1.18);
+  filter: drop-shadow(0 8px 14px rgba(4, 12, 24, 0.50));
+  animation: mapPinHoverScale var(--pin-hover-duration) var(--pin-hover-ease);
+  box-shadow:
+    0 0 0 3.5px rgba(var(--pin-glow-rgb), 0.28),
+    0 0 18px 3px rgba(var(--pin-glow-rgb), 0.58),
+    0 8px 20px rgba(7, 24, 46, 0.48);
+}
+
+.map-hotspot-pin:hover .map-pin-core i,
+.map-hotspot-pin:focus-visible .map-pin-core i {
+  transform: scale(1.08);
+}
+
+.map-hotspot-pin:focus-visible .map-pin-core {
+  outline: 2px solid var(--pin-accent);
+  outline-offset: 3px;
+}
+
+.map-hotspot-pin:active .map-pin-core {
+  transform: scale(1.04);
+  filter: drop-shadow(0 2px 4px rgba(4, 12, 24, 0.35));
+  transition-duration: 90ms;
+}
+
+.map-hotspot-pin:hover .map-pin-pulse,
+.map-hotspot-pin:focus-visible .map-pin-pulse {
+  background: rgba(var(--pin-glow-rgb), 0.56);
 }
 
 .map-hotspot-pin.active:hover .map-pin-core,
-.map-hotspot-pin.active:focus-visible .map-pin-core {
+.map-hotspot-pin.active:focus-visible .map-pin-core,
+.map-hotspot-pin[aria-selected="true"]:hover .map-pin-core,
+.map-hotspot-pin[aria-selected="true"]:focus-visible .map-pin-core {
+  background: var(--gold-gradient, linear-gradient(135deg, #c8963e 0%, #e5b95c 100%));
   border-color: #ffffff;
-  outline: 2px solid rgba(255, 255, 255, 0.9);
-  outline-offset: 4px;
-  transform: scale(1.18);
+  color: #07182e;
+  transform: scale(1.24);
+  filter: drop-shadow(0 10px 18px rgba(4, 12, 24, 0.56));
+  animation: mapPinActiveHoverScale var(--pin-hover-duration) var(--pin-hover-ease);
   box-shadow:
-    0 0 0 5px rgba(214, 173, 85, 0.4),
-    0 10px 28px rgba(0, 0, 0, 0.6),
-    0 0 28px rgba(201, 162, 41, 0.95);
+    0 0 0 4.5px rgba(var(--pin-glow-rgb), 0.38),
+    0 0 24px 5px rgba(var(--pin-glow-rgb), 0.72),
+    0 10px 24px rgba(7, 24, 46, 0.54);
+}
+
+.map-hotspot-pin.active:focus-visible .map-pin-core,
+.map-hotspot-pin[aria-selected="true"]:focus-visible .map-pin-core {
+  outline: 2px solid #ffffff;
+  outline-offset: 4px;
 }
 
 .map-hotspot-pin.active .map-pin-pulse,
 .map-hotspot-pin[aria-selected="true"] .map-pin-pulse {
-  background: rgba(201, 162, 41, 0.65);
+  background: rgba(var(--pin-glow-rgb), 0.62);
   animation: mapPinPulseActive 1.6s infinite cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-/* Subtle interactive hover highlight & outline for map hotspots on #campusMapViewport */
-#campusMapViewport .map-hotspot-pin {
-  outline: none;
-  cursor: pointer;
-}
-
-#campusMapViewport .map-hotspot-pin:hover .map-pin-core,
-#campusMapViewport .map-hotspot-pin:focus-visible .map-pin-core {
-  border-color: #ffffff;
-  outline: 2px solid #fbe59a;
-  outline-offset: 3px;
-  box-shadow:
-    0 0 0 5px rgba(214, 173, 85, 0.35),
-    0 8px 24px rgba(0, 0, 0, 0.55),
-    0 0 22px rgba(214, 173, 85, 0.8);
-  color: #ffffff;
-  transform: scale(1.16);
-}
-
-#campusMapViewport .map-hotspot-pin:hover::before,
-#campusMapViewport .map-hotspot-pin:focus-visible::before {
-  opacity: 1;
-  transform: scale(1.36);
-  border-color: rgba(240, 210, 139, 0.95);
-  box-shadow:
-    0 0 24px rgba(214, 173, 85, 0.65),
-    inset 0 0 16px rgba(214, 173, 85, 0.3);
-}
-
-#campusMapViewport .map-hotspot-pin:hover .map-pin-label,
-#campusMapViewport .map-hotspot-pin:focus-visible .map-pin-label {
-  opacity: 1;
-  background: #07182e;
-  border-color: #fbe59a;
-  color: #fbe59a;
-  box-shadow:
-    0 4px 14px rgba(0, 0, 0, 0.55),
-    0 0 12px rgba(214, 173, 85, 0.45);
-  transform: translateY(3px) scale(1.06);
-}
-
-#campusMapViewport .map-hotspot-pin.active:hover .map-pin-core,
-#campusMapViewport .map-hotspot-pin.active:focus-visible .map-pin-core {
-  border-color: #ffffff;
-  outline: 2.5px solid #ffffff;
-  outline-offset: 4px;
-  transform: scale(1.24);
-  box-shadow:
-    0 0 0 6px rgba(214, 173, 85, 0.55),
-    0 10px 28px rgba(0, 0, 0, 0.65),
-    0 0 32px rgba(201, 162, 41, 0.95);
 }
 
 .map-pin-label {
@@ -457,26 +556,31 @@ body.dark-mode .campus-map-viewport {
   border-radius: 4px;
   white-space: nowrap;
   pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(4, 12, 24, 0.28));
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(201, 162, 41, 0.4);
   opacity: 0.85;
-  transition: opacity 0.25s ease,
-              transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
-              background-color 0.25s ease,
-              border-color 0.25s ease,
-              color 0.25s ease,
-              box-shadow 0.25s ease;
-  will-change: transform, opacity;
+  transition: opacity var(--pin-hover-duration) ease,
+              transform var(--pin-hover-duration) var(--pin-hover-ease),
+              filter var(--pin-hover-duration) var(--pin-hover-ease),
+              background-color var(--pin-hover-duration) ease,
+              border-color var(--pin-hover-duration) ease,
+              color var(--pin-hover-duration) ease,
+              box-shadow var(--pin-hover-duration) var(--pin-hover-ease);
+  will-change: transform, opacity, filter;
 }
 
 .map-hotspot-pin:hover .map-pin-label,
 .map-hotspot-pin:focus-visible .map-pin-label {
   opacity: 1;
-  background: #07182e;
-  border: 1px solid var(--accent-glow, #f0d28b);
-  color: var(--accent-glow, #f0d28b);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5), 0 0 10px rgba(201, 162, 41, 0.35);
-  transform: translateY(2px) scale(1.04);
+  background: rgba(7, 24, 46, 0.97);
+  border-color: rgba(var(--pin-glow-rgb), 0.88);
+  color: var(--pin-accent);
+  filter: drop-shadow(0 6px 10px rgba(4, 12, 24, 0.44));
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.46),
+    0 0 12px rgba(var(--pin-glow-rgb), 0.42);
+  transform: translateY(4px) scale(1.06);
 }
 
 .map-hotspot-pin.active .map-pin-label,
@@ -485,8 +589,11 @@ body.dark-mode .campus-map-viewport {
   background: #07182e;
   border-color: var(--accent-glow, #f0d28b);
   color: var(--accent-glow, #f0d28b);
+  filter: drop-shadow(0 4px 8px rgba(4, 12, 24, 0.38));
   transform: translateY(4px) scale(1.05);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45), 0 0 10px rgba(201, 162, 41, 0.3);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.42),
+    0 0 12px rgba(var(--pin-glow-rgb), 0.35);
 }
 
 /* ─── Map Pin Hover/Focus Preview Tooltips ─── */
@@ -1058,11 +1165,33 @@ body.dark-mode .campus-map-viewport-bar {
 
 @media (prefers-reduced-motion: reduce) {
   .map-hotspot-pin,
+  .map-hotspot-pin::before,
   .map-hotspot-pin.active,
   .map-hotspot-pin[aria-selected="true"],
   .map-hotspot-pin .map-pin-core,
+  .map-hotspot-pin .map-pin-core i,
   .map-hotspot-pin .map-pin-pulse,
-  .map-hotspot-pin .map-pin-label,
+  .map-hotspot-pin .map-pin-label {
+    transition: none !important;
+    animation: none !important;
+    will-change: auto;
+  }
+
+  .campus-map-interactive-container.reveal:not(.revealed):not(.is-pins-visible) .map-hotspot-pin,
+  .map-hotspot-pin {
+    opacity: 1 !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .map-hotspot-pin .map-pin-core,
+  .map-hotspot-pin:hover .map-pin-core,
+  .map-hotspot-pin:focus-visible .map-pin-core,
+  .map-hotspot-pin.active .map-pin-core,
+  .map-hotspot-pin.active:hover .map-pin-core,
+  .map-hotspot-pin .map-pin-label {
+    transform: none !important;
+  }
+
   #mapDetailCard,
   .map-detail-card,
   #mapDetailCard.map-detail-card--updating,
@@ -1088,6 +1217,17 @@ body.dark-mode .campus-map-viewport-bar {
     box-shadow: 0 16px 36px rgba(0, 0, 0, 0.08) !important;
     will-change: auto;
   }
+}
+
+html[data-performance-mode="lite"] .campus-map-interactive-container.reveal:not(.revealed):not(.is-pins-visible) .map-hotspot-pin,
+html[data-performance-mode="lite"] .campus-map-interactive-container .map-hotspot-pin,
+html.lite-mode .campus-map-interactive-container.reveal:not(.revealed):not(.is-pins-visible) .map-hotspot-pin,
+html.lite-mode .campus-map-interactive-container .map-hotspot-pin,
+html.perf-mode-lite .campus-map-interactive-container.reveal:not(.revealed):not(.is-pins-visible) .map-hotspot-pin,
+html.perf-mode-lite .campus-map-interactive-container .map-hotspot-pin {
+  opacity: 1 !important;
+  transform: translate(-50%, -50%) !important;
+  animation: none !important;
 }
 
 body.dark-mode #mapDetailCard,
@@ -1438,14 +1578,14 @@ body.dark-mode .map-detail-actions {
 
   .map-hotspot-pin.active,
   .map-hotspot-pin[aria-selected="true"] {
-    transform: translate(-50%, -50%) scale(1.15) translateY(-2px);
+    transform: translate(-50%, -50%) translateY(-2px);
   }
 
   .map-hotspot-pin.active:hover,
   .map-hotspot-pin.active:focus-visible,
   .map-hotspot-pin[aria-selected="true"]:hover,
   .map-hotspot-pin[aria-selected="true"]:focus-visible {
-    transform: translate(-50%, -50%) scale(1.2) translateY(-3px);
+    transform: translate(-50%, -50%) translateY(-3px);
   }
 
   .map-pin-core {
@@ -1620,6 +1760,7 @@ body.dark-mode .map-detail-actions {
 
 /* Pause continuous pulse animations and release layer promotion when campus map is offscreen */
 #campusMapContainer[data-map-offscreen="true"] .map-pin.active .map-pin-pulse,
+#campusMapContainer[data-map-offscreen="true"] .map-hotspot-pin .map-pin-pulse,
 #campusMapContainer[data-map-offscreen="true"] .map-tour-toggle-btn.is-playing i,
 #campusMapContainer[data-map-offscreen="true"] .map-canvas-content {
   animation-play-state: paused !important;
