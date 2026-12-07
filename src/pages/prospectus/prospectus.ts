@@ -9,18 +9,12 @@
  */
 
 import { PROSPECTUS_SELECTORS } from '../../core/config/selectors.ts';
-import { STORAGE_KEYS } from '../../core/storage/storageKeys.ts';
 import { ThemeManager } from '../../core/theme/ThemeManager.ts';
 import { OfflineIndicator } from '../../features/offline/OfflineIndicator.ts';
 import { LiquidGlassAdapter } from '../../ui/effects/LiquidGlassAdapter.ts';
 import { downloadProspectusPdf } from '../../features/prospectus/prospectusPdfExport.ts';
-import {
-    DEFAULT_ANNOUNCEMENTS_TOPIC,
-    getSubscribedFcmTopics,
-    initFirebaseWebMessaging,
-    requestFirebasePushToken,
-    subscribeToTopic,
-} from '../../services/firebaseMessaging.ts';
+import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
+import { initFirebaseWebMessaging } from '../../services/firebaseMessaging.ts';
 import { COLLEGE_PROFILE } from '../../data/collegeProfile.ts';
 import { TUITION_FEES } from '../../data/tuitionFees.ts';
 import { TECHNICAL_DEPARTMENTS } from '../../data/academicPrograms.ts';
@@ -37,10 +31,6 @@ export {
 };
 
 interface NativeBridgeWindow extends Window {
-    SjcccAndroid?: {
-        setMilestonePushEnabled?: (enabled: boolean) => void;
-    };
-    __sjcccSetMilestonePushEnabled?: (enabled: boolean) => void;
     __sjcccSyncThemeToNative?: () => void;
 }
 
@@ -130,10 +120,7 @@ export class ProspectusApp {
         // 5. Interactive Fee Schedule & Cycle Estimator
         this.initFeeCalculator();
 
-        // 6. User Settings Milestone Push Toggle (localStorage + Native + Web Push)
-        this.initMilestonePushSettings();
-
-        // 7. Native PDF / Print Export Handler
+        // 6. Native PDF / Print Export Handler
         new PdfExporter(PROSPECTUS_SELECTORS.downloadPdfBtn);
 
         if (window.location.search.includes('action=download')) {
@@ -148,15 +135,19 @@ export class ProspectusApp {
             }
         }
 
-        // 8. Offline connectivity status indicator & LiquidGlass popups
+        // 8. Global Fuzzy Keyword Search Modal & In-Page Highlighter
+        const searchModal = new GlobalSearchModal({ scope: 'prospectus' });
+        this.cleanups.push(() => searchModal.destroy());
+
+        // 9. Offline connectivity status indicator & LiquidGlass popups
         new OfflineIndicator();
         const liquidGlass = new LiquidGlassAdapter();
         liquidGlass.initProspectusSurfaces();
 
-        // 9. Firebase Cloud Messaging Web Push (Desktop & Mobile browsers)
+        // 10. Firebase Cloud Messaging Web Push (Desktop & Mobile browsers)
         void initFirebaseWebMessaging();
 
-        // 10. Development logger
+        // 11. Development logger
         new InitLogger();
     }
 
@@ -214,26 +205,60 @@ export class ProspectusApp {
         const root = document.documentElement;
         const loader = document.getElementById('loader');
 
+        const isLiteMode =
+            root.classList.contains('lite-mode') ||
+            root.dataset.performanceMode === 'lite';
+        const instantExit = this.reducedMotion || isLiteMode;
+
+        let cleanupTimer: number | null = null;
+        let fallbackTimer: number | null = null;
+
         const dismissLoader = () => {
             if (root.classList.contains('ready')) return;
             root.classList.add('ready');
-            if (loader) {
-                loader.classList.add('out');
-                window.setTimeout(() => loader.remove(), 1000);
+            if (fallbackTimer !== null) {
+                window.clearTimeout(fallbackTimer);
+                fallbackTimer = null;
             }
+            if (!loader) return;
+
+            if (instantExit) {
+                loader.classList.add('out');
+                loader.remove();
+                return;
+            }
+
+            loader.classList.add('out');
+            const removeLoader = () => {
+                if (cleanupTimer !== null) {
+                    window.clearTimeout(cleanupTimer);
+                    cleanupTimer = null;
+                }
+                loader.remove();
+            };
+            loader.addEventListener('transitionend', removeLoader, { once: true });
+            cleanupTimer = window.setTimeout(removeLoader, 700);
         };
 
-        if (this.reducedMotion) {
+        if (instantExit || document.readyState === 'complete') {
             dismissLoader();
             return;
         }
 
-        if (document.readyState === 'complete') {
-            window.setTimeout(dismissLoader, 700);
-        } else {
-            window.addEventListener('load', () => window.setTimeout(dismissLoader, 700), { once: true });
-        }
-        window.setTimeout(dismissLoader, 2600);
+        window.addEventListener('load', dismissLoader, { once: true });
+        fallbackTimer = window.setTimeout(dismissLoader, 2400);
+
+        this.cleanups.push(() => {
+            window.removeEventListener('load', dismissLoader);
+            if (fallbackTimer !== null) {
+                window.clearTimeout(fallbackTimer);
+                fallbackTimer = null;
+            }
+            if (cleanupTimer !== null) {
+                window.clearTimeout(cleanupTimer);
+                cleanupTimer = null;
+            }
+        });
     }
 
     private initTickerMarquee(): void {
@@ -607,113 +632,6 @@ export class ProspectusApp {
         if (optInputs.some((input) => input.checked)) {
             updateEstimate();
         }
-    }
-
-    private initMilestonePushSettings(): void {
-        const toggle = document.getElementById('sjcccMilestonePushToggle') as HTMLInputElement | null;
-        const statusEl = document.getElementById('milestonePushStatus');
-        if (!toggle || !statusEl) return;
-
-        const readPref = (): boolean => {
-            try {
-                if (localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS_MUTED) === 'true') {
-                    return false;
-                }
-                return localStorage.getItem(STORAGE_KEYS.MILESTONE_PUSH_ENABLED) !== 'false';
-            } catch {
-                return true;
-            }
-        };
-
-        const renderState = (enabled: boolean, denied = false) => {
-            toggle.checked = enabled;
-            if (denied) {
-                statusEl.textContent = 'Blocked in browser settings — allow notifications to enable push alerts.';
-                return;
-            }
-            statusEl.textContent = enabled
-                ? 'Enabled — receiving upcoming academic milestone alerts.'
-                : 'Disabled — milestone push alerts are paused.';
-        };
-
-        const applyPref = (enabled: boolean, denied = false) => {
-            const flag = Boolean(enabled);
-            try {
-                localStorage.setItem(STORAGE_KEYS.MILESTONE_PUSH_ENABLED, flag ? 'true' : 'false');
-                localStorage.setItem(STORAGE_KEYS.NOTIFICATIONS_MUTED, flag ? 'false' : 'true');
-            } catch {
-                // Storage blocked
-            }
-
-            const win = window as NativeBridgeWindow;
-            if (win.SjcccAndroid && typeof win.SjcccAndroid.setMilestonePushEnabled === 'function') {
-                win.SjcccAndroid.setMilestonePushEnabled(flag);
-            } else if (typeof win.__sjcccSetMilestonePushEnabled === 'function') {
-                win.__sjcccSetMilestonePushEnabled(flag);
-            }
-
-            renderState(flag, denied);
-
-            const CustomEventCtor = window.CustomEvent || CustomEvent;
-            window.dispatchEvent(
-                new CustomEventCtor('milestone-reminders-updated', {
-                    detail: { milestonePushEnabled: flag },
-                })
-            );
-        };
-
-        const isDenied = () => 'Notification' in window && Notification.permission === 'denied';
-        renderState(isDenied() ? false : readPref(), isDenied());
-
-        const handleToggleChange = async () => {
-            const next = Boolean(toggle.checked);
-            if (
-                next &&
-                'Notification' in window &&
-                Notification.permission !== 'granted' &&
-                typeof Notification.requestPermission === 'function'
-            ) {
-                try {
-                    const permission = await Notification.requestPermission();
-                    const granted = permission === 'granted';
-                    applyPref(granted, permission === 'denied');
-                    if (granted) {
-                        const token = await requestFirebasePushToken();
-                        if (token && !getSubscribedFcmTopics().includes(DEFAULT_ANNOUNCEMENTS_TOPIC)) {
-                            await subscribeToTopic(DEFAULT_ANNOUNCEMENTS_TOPIC, token);
-                        }
-                    }
-                    return;
-                } catch {
-                    applyPref(false);
-                    return;
-                }
-            }
-
-            applyPref(next);
-            if (next && 'Notification' in window && Notification.permission === 'granted') {
-                try {
-                    const token = await requestFirebasePushToken();
-                    if (token && !getSubscribedFcmTopics().includes(DEFAULT_ANNOUNCEMENTS_TOPIC)) {
-                        await subscribeToTopic(DEFAULT_ANNOUNCEMENTS_TOPIC, token);
-                    }
-                } catch {
-                    // Best-effort token registration
-                }
-            }
-        };
-
-        const handleExternalUpdate = () => {
-            renderState(isDenied() ? false : readPref(), isDenied());
-        };
-
-        toggle.addEventListener('change', handleToggleChange);
-        window.addEventListener('milestone-reminders-updated', handleExternalUpdate);
-
-        this.cleanups.push(() => {
-            toggle.removeEventListener('change', handleToggleChange);
-            window.removeEventListener('milestone-reminders-updated', handleExternalUpdate);
-        });
     }
 
     public destroy(): void {

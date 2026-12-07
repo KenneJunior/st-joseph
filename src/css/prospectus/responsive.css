@@ -88,4 +88,20 @@
     .tile b {
         font-size: 25px;
     }
+
+    .ld-stage {
+        padding: 24px 14px;
+    }
+
+    .ld-crest {
+        width: 82px;
+        height: 82px;
+        margin-bottom: 18px;
+    }
+
+    .ld {
+        width: 74px;
+        height: 74px;
+        font-size: 32px;
+    }
 }

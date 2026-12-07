@@ -54,7 +54,6 @@
     #loader,
     .ticker,
     .download-action-container,
-    #userSettingsSection,
     .cta,
     .orb,
     .emblem::before,
@@ -67,8 +66,17 @@
     #sw-update-banner,
     .offline-indicator,
     #offlineIndicator,
-    #offline-banner {
+    #offline-banner,
+    #globalSearchModal,
+    .global-search-overlay {
         display: none !important;
+    }
+
+    mark.gs-page-highlight {
+        background: transparent !important;
+        color: inherit !important;
+        box-shadow: none !important;
+        padding: 0 !important;
     }
 
     /* 5. Guarantee Zero-JS Print Visibility for Reveals, Word Spans & Ratio Bars */

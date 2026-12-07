@@ -6,6 +6,7 @@
 /* Shared PWA & Adaptive Infrastructure */
 @import './components/offline-indicator.css';
 @import './features/sw-update.css';
+@import './features/global-search.css';
 @import './core/performance-mode.css';
 
 /* 1. Design Tokens & Foundation */

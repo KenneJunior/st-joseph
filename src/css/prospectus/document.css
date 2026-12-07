@@ -13,41 +13,188 @@
     z-index: var(--z-preloader, 100);
     display: grid;
     place-items: center;
+    padding: calc(24px + var(--st)) 20px calc(24px + var(--sb));
     text-align: center;
-    background: var(--navy-deep);
-    transition: opacity .7s, visibility .7s, transform 1s var(--ease);
+    overflow: hidden;
+    background-color: var(--sj-navy-950, #040c18);
+    background-image:
+        radial-gradient(
+            ellipse 78% 70% at 50% 42%,
+            rgba(4, 12, 24, .54) 0%,
+            rgba(8, 22, 41, .78) 62%,
+            rgba(4, 12, 24, .92) 100%
+        ),
+        linear-gradient(
+            180deg,
+            rgba(4, 12, 24, .6) 0%,
+            rgba(8, 22, 41, .7) 55%,
+            rgba(4, 12, 24, .9) 100%
+        ),
+        url('/assets/st_joseph_prospectus.jfif');
+    background-size: cover;
+    background-position: center 22%;
+    background-repeat: no-repeat;
+    transition: opacity .65s var(--ease), visibility .65s var(--ease), transform .85s var(--ease);
+}
+
+.js #loader::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: .22;
+    pointer-events: none;
+    background-image:
+        linear-gradient(rgba(212, 175, 55, .1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(212, 175, 55, .1) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(62% 62% at 50% 46%, #000, transparent);
+    mask-image: radial-gradient(62% 62% at 50% 46%, #000, transparent);
+}
+
+.js #loader::after {
+    content: "";
+    position: absolute;
+    width: min(460px, 85vw);
+    height: min(460px, 85vw);
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+    background: radial-gradient(circle, rgba(212, 175, 55, .16) 0%, rgba(4, 12, 24, .35) 52%, transparent 74%);
 }
 
 #loader.out {
     opacity: 0;
     visibility: hidden;
-    transform: scale(1.05);
+    transform: scale(1.03);
+    pointer-events: none;
+}
+
+.ld-stage {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 440px;
+    padding: 32px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: ldFadeUp .6s var(--ease) both;
+    transition: opacity .45s var(--ease), transform .55s var(--ease);
+}
+
+#loader.out .ld-stage {
+    opacity: 0;
+    transform: translateY(-10px) scale(.98);
+}
+
+.ld-crest {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    margin: 0 auto 24px;
+    display: grid;
+    place-items: center;
+}
+
+.ld-ring {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    background: conic-gradient(var(--gold), transparent 28%, var(--gold-light) 52%, transparent 78%, var(--gold));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+    animation: spin 6s linear infinite;
+}
+
+.ld-halo {
+    position: absolute;
+    inset: -14px;
+    border-radius: 50%;
+    border: 1px solid rgba(212, 175, 55, .4);
+    animation: ping 3s var(--ease) infinite;
 }
 
 .ld {
-    font-size: 56px;
+    position: relative;
+    width: 88px;
+    height: 88px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 35% 30%, var(--navy) 0%, #061020 100%);
+    border: 1px solid rgba(212, 175, 55, .45);
+    box-shadow:
+        0 12px 32px rgba(0, 0, 0, .45),
+        inset 0 1px 0 rgba(255, 255, 255, .08);
+    font-size: 38px;
     line-height: 1;
-    color: var(--gold);
-    animation: pulse 1.3s ease-in-out infinite;
+    color: var(--gold-light);
+    animation: crossPulse 2.6s ease-in-out infinite;
 }
 
-#loader span {
-    display: block;
+.ld-kicker {
+    margin: 0 0 8px;
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .22em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 2px 12px rgba(4, 12, 24, .9);
+}
+
+.ld-title {
+    margin: 0 0 6px;
+    font-family: var(--serif);
+    font-size: clamp(20px, 3.6vw, 25px);
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: .01em;
+    color: #ffffff;
+    text-wrap: balance;
+    text-shadow: 0 2px 16px rgba(4, 12, 24, .9);
+}
+
+.ld-subtitle {
+    margin: 0 0 24px;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .04em;
+    color: rgba(241, 245, 249, .88);
+    text-shadow: 0 2px 10px rgba(4, 12, 24, .85);
+}
+
+.ld-track {
     position: relative;
     overflow: hidden;
-    width: 150px;
-    height: 2px;
-    margin: 18px auto 0;
-    background: rgba(212, 175, 55, .25);
+    width: min(220px, 68vw);
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(212, 175, 55, .16);
+    box-shadow: inset 0 0 0 1px rgba(212, 175, 55, .12);
 }
 
-#loader span::after {
-    content: "";
+.ld-bar {
     position: absolute;
     inset: 0;
-    background: var(--gold);
-    transform: translateX(-100%);
-    animation: load 1.1s ease-in-out infinite;
+    width: 56%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent 0%, var(--gold) 45%, var(--gold-light) 65%, transparent 100%);
+    transform: translateX(-120%);
+    animation: ldSweep 1.35s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+
+.ld-motto {
+    margin: 18px 0 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 13.5px;
+    letter-spacing: .02em;
+    color: var(--sj-gold-200, #fef3c7);
+    opacity: .9;
+    text-shadow: 0 2px 10px rgba(4, 12, 24, .88);
 }
 
 /* 2. Top Scroll Progress Bar */
@@ -72,7 +219,24 @@
     text-align: center;
     color: var(--text-light, #ffffff);
     padding: 78px 20px 120px;
-    background: linear-gradient(165deg, var(--sj-navy-950, #040c18) 0%, var(--navy) 55%, var(--navy-mid) 100%);
+    background-color: var(--sj-navy-950, #040c18);
+    background-image:
+        radial-gradient(
+            ellipse 82% 72% at 50% 38%,
+            rgba(8, 22, 41, .56) 0%,
+            rgba(8, 22, 41, .78) 65%,
+            rgba(4, 12, 24, .92) 100%
+        ),
+        linear-gradient(
+            175deg,
+            rgba(4, 12, 24, .68) 0%,
+            rgba(8, 22, 41, .72) 52%,
+            rgba(4, 12, 24, .9) 100%
+        ),
+        url('/assets/st_joseph_prospectus.jfif');
+    background-size: cover;
+    background-position: center 22%;
+    background-repeat: no-repeat;
 }
 
 .hero::before {
@@ -80,7 +244,7 @@
     position: absolute;
     inset: 0;
     z-index: -1;
-    opacity: .45;
+    opacity: .24;
     background-image:
         linear-gradient(rgba(212, 175, 55, .1) 1px, transparent 1px),
         linear-gradient(90deg, rgba(212, 175, 55, .1) 1px, transparent 1px);
@@ -104,7 +268,7 @@
     left: -100px;
     top: -120px;
     background: var(--gold);
-    opacity: .26;
+    opacity: .18;
 }
 
 .o2 {
@@ -113,7 +277,7 @@
     right: -140px;
     top: 40px;
     background: var(--sj-navy-600, #2c6bb5);
-    opacity: .5;
+    opacity: .28;
     animation-delay: -6s;
 }
 
@@ -123,7 +287,7 @@
     right: 22%;
     bottom: -130px;
     background: var(--gold);
-    opacity: .18;
+    opacity: .14;
     animation-delay: -10s;
 }
 
@@ -167,6 +331,7 @@
     font: 700 clamp(26px, 5.6vw, 52px)/1.12 var(--serif);
     letter-spacing: .01em;
     text-wrap: balance;
+    text-shadow: 0 2px 18px rgba(4, 12, 24, .85);
 }
 
 .w {
@@ -186,11 +351,13 @@
     font-weight: 800;
     font-size: 15px;
     letter-spacing: .12em;
+    text-shadow: 0 2px 12px rgba(4, 12, 24, .9);
 }
 
 .sub2 {
     margin: 0;
-    opacity: .85;
+    opacity: .92;
+    text-shadow: 0 2px 10px rgba(4, 12, 24, .85);
 }
 
 .motto {
@@ -200,6 +367,7 @@
     margin: 20px auto 0;
     font: italic 17px/1.5 var(--serif);
     color: var(--sj-gold-200, #fef3c7);
+    text-shadow: 0 2px 12px rgba(4, 12, 24, .9);
 }
 
 .banner {
@@ -217,15 +385,6 @@
     font-weight: 800;
     font-size: 13px;
     box-shadow: 0 10px 30px rgba(212, 175, 55, .3);
-}
-
-.pill {
-    padding: 2px 9px;
-    border-radius: 999px;
-    border: 1px solid rgba(8, 22, 41, .3);
-    background: rgba(8, 22, 41, .16);
-    font-size: 11px;
-    text-transform: uppercase;
 }
 
 .cta {

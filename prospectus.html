@@ -21,6 +21,21 @@
     })();
   </script>
 
+  <!-- Immediate Stale Cache Cleanup (Clears outdated v1/v2.0 SW caches holding stale CSS) -->
+  <script>
+    (function () {
+      if ('caches' in window) {
+        caches.keys().then(function (names) {
+          names.forEach(function (name) {
+            if (name.indexOf('v1.') !== -1 || name.indexOf('v2.0') !== -1) {
+              caches.delete(name);
+            }
+          });
+        });
+      }
+    })();
+  </script>
+
   <!-- Intelligent Adaptive Performance Early Restoration -->
   <script>
     (function () {
@@ -97,6 +112,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" />
   </noscript>
 
+  <link rel="preload" as="image" href="/assets/st_joseph_prospectus.jfif" fetchpriority="high" />
   <link rel="stylesheet" href="/src/css/prospectus.css" />
 </head>
 
@@ -108,9 +124,19 @@
   </script>
 
   <div id="loader" aria-hidden="true">
-    <div>
-      <div class="ld">&#10015;</div>
-      <span></span>
+    <div class="ld-stage">
+      <div class="ld-crest">
+        <span class="ld-ring" aria-hidden="true"></span>
+        <span class="ld-halo" aria-hidden="true"></span>
+        <div class="ld">&#10015;</div>
+      </div>
+      <p class="ld-kicker">Archdiocese of Bamenda · Mbengwi</p>
+      <p class="ld-title">St. Joseph's Catholic Comprehensive College</p>
+      <p class="ld-subtitle">Official Student Prospectus · 2026/2027</p>
+      <div class="ld-track" aria-hidden="true">
+        <span class="ld-bar"></span>
+      </div>
+      <p class="ld-motto">&ldquo;Edificamus Regnum Dei&rdquo;</p>
     </div>
   </div>
   <div id="progress" aria-hidden="true"></div>
@@ -131,10 +157,12 @@
         <a href="#school-rules" class="nav-link">Rules</a>
         <a href="#fees-structure" class="nav-link">Fees</a>
         <a href="#important-dates" class="nav-link">Dates</a>
-        <a href="#userSettingsSection" class="nav-link">Settings</a>
         <a href="#contact-notices" class="nav-link">Contact</a>
       </nav>
       <div class="header-actions">
+        <button class="header-search-btn" id="headerSearchBtn" type="button" title="Search Prospectus (Ctrl+K)" aria-label="Search prospectus keywords" aria-haspopup="dialog" aria-controls="globalSearchModal" aria-expanded="false">
+          <i class="bi bi-search header-btn-icon" aria-hidden="true"></i>
+        </button>
         <button class="header-theme-toggle" id="darkModeToggle" type="button" title="Switch light/dark mode" aria-label="Switch light/dark mode" data-theme-toggle>
           <span class="toggle-sun" aria-hidden="true">&#9728;</span>
           <span class="toggle-moon" aria-hidden="true">&#9790;</span>
@@ -157,7 +185,6 @@
     <p class="motto rise" style="--i:7">"Edificamus Regnum Dei – Let us build the Kingdom of God."</p>
     <div class="banner rise" style="--i:8">
       <span>Official Student Prospectus: 2026/2027 Academic Year</span>
-      <span class="pill">Offline Ready</span>
     </div>
     <div class="cta rise" style="--i:9">
       <a class="btn gold" href="#fees-structure">View fees</a>
@@ -261,12 +288,6 @@
           <p><strong class="ac">Compound wear:</strong><br />Two sets of compound wear. Girls wear a white sleeveless gown with gathers. Boys wear black trousers &amp; white short-sleeve shirts.</p>
           <p><strong class="ac">Official shoes:</strong><br />The daily and official shoes of the college are a pair of <strong>brown sandals</strong>, purchasable at the college campus or elsewhere to the design specified by the college. Worn daily during lessons. Black shoes are worn on Sundays, feast days, and festivals with white socks.</p>
           <p><strong class="ac">Sports wear:</strong><br />Obtained in school according to house colours (bears school name/logo). Also used for manual work. Parents must also provide tennis shoes for sports and, for boys, football boots.</p>
-          <div class="houses">
-            <span><i class="swatch-white" aria-hidden="true"></i>Peter House: WHITE</span>
-            <span><i class="swatch-yellow" aria-hidden="true"></i>Fran&ccedil;ois House: YELLOW</span>
-            <span><i class="swatch-red" aria-hidden="true"></i>Chanel House: RED</span>
-            <span><i class="swatch-green" aria-hidden="true"></i>Champagnat House: GREEN</span>
-          </div>
         </div>
       </section>
 
@@ -424,22 +445,6 @@
         <p class="sign"><span>Rev. Fr. Joseph Gael Kenne, S.D<br />Principal</span></p>
       </section>
 
-      <section id="userSettingsSection" class="card c12 reveal" aria-labelledby="h-settings">
-        <div class="ch"><i class="mk" aria-hidden="true"></i><h2 id="h-settings">User Settings</h2></div>
-        <div class="cb">
-          <div class="setting-row">
-            <div>
-              <p class="setting-title">Milestone Push Notifications</p>
-              <p class="setting-desc" id="milestonePushStatus">Checking notification preference...</p>
-            </div>
-            <label class="toggle-switch" aria-label="Toggle milestone push notifications">
-              <input type="checkbox" id="sjcccMilestonePushToggle" />
-              <span class="toggle-slider"></span>
-            </label>
-          </div>
-        </div>
-      </section>
-
     </main>
 
     <footer id="contact-notices" class="foot" aria-labelledby="h-contact">
@@ -478,6 +483,9 @@
       <span class="lg">Download Prospectus (</span>PDF<span class="lg">)</span>
     </button>
   </div>
+
+  <div class="global-search-overlay" id="globalSearchModal" role="dialog" aria-modal="false"
+    aria-labelledby="globalSearchTitle" aria-hidden="true" hidden></div>
 
   <script src="/src/prospectus.ts" type="module"></script>
 </body>

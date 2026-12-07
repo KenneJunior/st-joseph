@@ -115,11 +115,20 @@ html.prospectus-page.perf-mode-lite #navMenu {
     flex: none;
 }
 
+html.prospectus-page {
+    --header-height: 69px;
+    --font-body: var(--font-sans);
+}
+
+html.prospectus-page .header-search-btn,
 .header-theme-toggle,
 .menu-toggle {
     position: relative;
     width: 44px;
     height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
     display: grid;
     place-items: center;
     border-radius: 12px;
@@ -128,18 +137,55 @@ html.prospectus-page.perf-mode-lite #navMenu {
     color: #fff;
     font-size: 17px;
     cursor: pointer;
-    transition: background .3s, border-color .3s, transform .3s var(--ease);
+    transition: background .3s, border-color .3s, color .3s, box-shadow .3s, transform .3s var(--ease);
 }
 
+html.prospectus-page .header-search-btn .header-btn-icon {
+    font-size: 16px;
+    line-height: 1;
+}
+
+html.prospectus-page .header-search-btn:hover,
 .header-theme-toggle:hover,
 .menu-toggle:hover {
     background: rgba(212, 175, 55, .22);
     border-color: var(--gold);
 }
 
+html.prospectus-page .header-search-btn:active,
 .header-theme-toggle:active,
 .menu-toggle:active {
     transform: scale(.9);
+}
+
+html.prospectus-page .header-search-btn.active {
+    border-radius: 12px;
+}
+
+html.prospectus-page .global-search-overlay {
+    --accent: var(--gold);
+    padding-top: calc(var(--header-height, 69px) + var(--st, 0px) + 10px);
+}
+
+html.prospectus-page .global-search-dialog {
+    --gs-bg: rgba(255, 255, 255, .86);
+    --gs-chip-bg: rgba(255, 255, 255, .78);
+    --gs-border-strong: rgba(212, 175, 55, .62);
+}
+
+html.prospectus-page.dark-mode .global-search-dialog,
+html.prospectus-page[data-theme="dark"] .global-search-dialog,
+html.prospectus-page body.dark-mode .global-search-dialog {
+    --gs-bg: rgba(8, 22, 41, .88);
+    --gs-chip-bg: rgba(15, 39, 68, .78);
+    --gs-border-strong: rgba(212, 175, 55, .58);
+}
+
+@media (max-width: 768px) {
+    html.prospectus-page .global-search-overlay {
+        padding-top: 0;
+        bottom: max(calc(74px + var(--sb, 0px)), calc(10px + var(--gs-keyboard-offset, 0px)));
+    }
 }
 
 .toggle-sun,
