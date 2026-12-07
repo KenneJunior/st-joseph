@@ -4,12 +4,13 @@
  * (src/ui/navigation/ReadingProgressIndicator.ts)
  *
  * Responsibilities:
- * - Dynamically tracks reading progress through the college's long editorial
- *   sections: 'About SJCCC' (#about) and 'Academic Programmes' (#academics).
- * - Smoothly displays a hairline precision progress bar and floating section badge
- *   at the top of the viewport when inside these sections.
- * - Automatically fades out when scrolling outside tracked sections to keep
- *   the interface minimal and distraction-free.
+ * - Tracks continuous reading progress across the ENTIRE document (0%–100%)
+ *   using a fixed hairline gold bar at the top of the viewport.
+ * - Displays a floating glassmorphic badge directly below the header (and
+ *   below the announcement bar when visible) showing the active page section
+ *   and overall document percentage.
+ * - Automatically detects overflowing badge labels on ultra-narrow viewports
+ *   and activates a smooth rotational pan effect so text is never clipped.
  * - Built for 60fps GPU-composited rendering with passive scroll listeners and
  *   requestAnimationFrame coordination.
  * ============================================================================
@@ -29,6 +30,7 @@ export interface ReadingProgressOptions {
 export class ReadingProgressIndicator {
     private containerEl: HTMLElement | null = null;
     private progressBarEl: HTMLElement | null = null;
+    private titleViewportEl: HTMLElement | null = null;
     private sectionNameEl: HTMLElement | null = null;
     private percentEl: HTMLElement | null = null;
     private activeSectionConfig: TrackedSectionConfig | null = null;
@@ -37,6 +39,8 @@ export class ReadingProgressIndicator {
     private scrollListener: (() => void) | null = null;
     private resizeListener: (() => void) | null = null;
     private rafId: number | null = null;
+    private lastMeasuredWidth: number = -1;
+    private lastMeasuredLabel: string = '';
 
     private readonly sections: TrackedSectionConfig[];
 
@@ -69,7 +73,7 @@ export class ReadingProgressIndicator {
             container.id = 'readingProgressIndicator';
             container.className = 'reading-progress-indicator';
             container.setAttribute('role', 'progressbar');
-            container.setAttribute('aria-label', 'Section reading progress');
+            container.setAttribute('aria-label', 'Document reading progress');
             container.setAttribute('aria-valuemin', '0');
             container.setAttribute('aria-valuemax', '100');
             container.setAttribute('aria-valuenow', '0');
@@ -80,7 +84,12 @@ export class ReadingProgressIndicator {
                 </div>
                 <div class="reading-progress-badge" id="readingProgressBadge">
                     <span class="reading-badge-icon" aria-hidden="true"><i class="bi bi-book-half"></i></span>
-                    <span class="reading-badge-label">Reading: <strong id="readingSectionName">About SJCCC</strong></span>
+                    <span class="reading-badge-label">
+                        <span class="reading-badge-prefix">Reading:</span>
+                        <span class="reading-badge-title-viewport" id="readingSectionViewport">
+                            <strong id="readingSectionName" class="reading-badge-title">Overview</strong>
+                        </span>
+                    </span>
                     <span class="reading-badge-divider" aria-hidden="true">·</span>
                     <span class="reading-badge-percent" id="readingProgressPercent">0%</span>
                 </div>
@@ -91,6 +100,7 @@ export class ReadingProgressIndicator {
 
         this.containerEl = container;
         this.progressBarEl = container.querySelector('#readingProgressBar');
+        this.titleViewportEl = container.querySelector('#readingSectionViewport');
         this.sectionNameEl = container.querySelector('#readingSectionName');
         this.percentEl = container.querySelector('#readingProgressPercent');
     }
@@ -113,15 +123,40 @@ export class ReadingProgressIndicator {
     }
 
     /**
-     * Evaluates current scroll position against the configured sections
+     * Calculates overall scroll progress across the entire document (0.0 to 1.0)
+     */
+    public getDocumentProgress(): number {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return 0;
+
+        const docEl = document.documentElement;
+        const body = document.body;
+        const scrollTop = window.scrollY || docEl?.scrollTop || body?.scrollTop || 0;
+        const scrollHeight = Math.max(
+            docEl?.scrollHeight || 0,
+            body?.scrollHeight || 0,
+            docEl?.offsetHeight || 0,
+            body?.offsetHeight || 0
+        );
+        const clientHeight = window.innerHeight || docEl?.clientHeight || 1;
+        const maxScroll = Math.max(1, scrollHeight - clientHeight);
+        return Math.min(1, Math.max(0, scrollTop / maxScroll));
+    }
+
+    /**
+     * Evaluates whole-document progress and identifies the active section label
      */
     public update(): void {
         if (typeof window === 'undefined' || !this.containerEl) return;
 
         const viewportHeight = window.innerHeight || 800;
+        const docEl = document.documentElement;
+        const body = document.body;
+        const scrollTop = window.scrollY || docEl?.scrollTop || body?.scrollTop || 0;
+        const docProgress = this.getDocumentProgress();
 
         let detectedSection: TrackedSectionConfig | null = null;
-        let calculatedProgress = 0;
+        let lastPassedSection: TrackedSectionConfig | null = null;
+        const readingHorizon = viewportHeight * 0.45;
 
         for (const config of this.sections) {
             const sectionEl = document.getElementById(config.id);
@@ -131,21 +166,27 @@ export class ReadingProgressIndicator {
             const sectionHeight = sectionEl.offsetHeight || rect.height;
             if (sectionHeight <= 0) continue;
 
-            // Reading horizon: active when section enters upper reading zone (45% viewport)
-            // and its bottom hasn't scrolled completely past the header (20% viewport)
-            const readingHorizon = viewportHeight * 0.45;
             const topPassed = readingHorizon - rect.top;
 
-            if (topPassed >= 0 && rect.bottom >= (viewportHeight * 0.2)) {
-                detectedSection = config;
-                calculatedProgress = Math.min(Math.max(topPassed / sectionHeight, 0), 1);
-                break;
+            if (topPassed >= 0) {
+                lastPassedSection = config;
+                if (rect.bottom >= viewportHeight * 0.2) {
+                    detectedSection = config;
+                    break;
+                }
             }
         }
 
-        if (detectedSection) {
-            this.activeSectionConfig = detectedSection;
-            this.currentProgress = calculatedProgress;
+        const shouldShow = scrollTop > 0 || detectedSection !== null;
+
+        if (shouldShow) {
+            const resolvedSection =
+                detectedSection ||
+                lastPassedSection ||
+                { id: 'heroSection', label: 'Overview' };
+
+            this.activeSectionConfig = resolvedSection;
+            this.currentProgress = docProgress;
             this.applyProgressState(true);
         } else {
             this.activeSectionConfig = null;
@@ -155,7 +196,7 @@ export class ReadingProgressIndicator {
     }
 
     /**
-     * Applies the computed progress to the DOM
+     * Applies the computed full-document progress and active section label to the DOM
      */
     private applyProgressState(active: boolean): void {
         if (!this.containerEl) return;
@@ -165,26 +206,54 @@ export class ReadingProgressIndicator {
             this.containerEl.classList.toggle('is-active', active);
         }
 
+        const percent = active ? Math.round(this.currentProgress * 100) : 0;
+
+        // Update ARIA
+        this.containerEl.setAttribute('aria-valuenow', percent.toString());
+
+        // Update progress line using GPU-accelerated scaleX
+        if (this.progressBarEl) {
+            this.progressBarEl.style.transform = `scaleX(${active ? this.currentProgress : 0})`;
+        }
+
         if (active && this.activeSectionConfig) {
-            const percent = Math.round(this.currentProgress * 100);
+            const nextLabel = this.activeSectionConfig.label;
+            const labelChanged = this.sectionNameEl && this.sectionNameEl.textContent !== nextLabel;
 
-            // Update ARIA
-            this.containerEl.setAttribute('aria-valuenow', percent.toString());
-
-            // Update progress line using GPU-accelerated scaleX
-            if (this.progressBarEl) {
-                this.progressBarEl.style.transform = `scaleX(${this.currentProgress})`;
+            if (labelChanged && this.sectionNameEl) {
+                this.sectionNameEl.textContent = nextLabel;
             }
 
-            // Update section title text
-            if (this.sectionNameEl && this.sectionNameEl.textContent !== this.activeSectionConfig.label) {
-                this.sectionNameEl.textContent = this.activeSectionConfig.label;
-            }
-
-            // Update percent text
             if (this.percentEl) {
                 this.percentEl.textContent = `${percent}%`;
             }
+
+            const viewportWidth = window.innerWidth || 0;
+            if (labelChanged || nextLabel !== this.lastMeasuredLabel || viewportWidth !== this.lastMeasuredWidth) {
+                this.lastMeasuredLabel = nextLabel;
+                this.lastMeasuredWidth = viewportWidth;
+                this.syncBadgeTextRotation();
+            }
+        }
+    }
+
+    /**
+     * Activates a gentle horizontal marquee pan if the section title still exceeds
+     * available badge space on narrow viewports so text is never clipped with ellipsis.
+     */
+    public syncBadgeTextRotation(): void {
+        if (!this.titleViewportEl || !this.sectionNameEl) return;
+
+        this.titleViewportEl.classList.remove('is-rotating');
+        this.sectionNameEl.style.removeProperty('--badge-overflow-x');
+
+        const availableWidth = this.titleViewportEl.clientWidth;
+        const fullWidth = this.sectionNameEl.scrollWidth;
+
+        if (availableWidth > 0 && fullWidth > availableWidth + 2) {
+            const overflowPx = Math.ceil(fullWidth - availableWidth + 4);
+            this.sectionNameEl.style.setProperty('--badge-overflow-x', `-${overflowPx}px`);
+            this.titleViewportEl.classList.add('is-rotating');
         }
     }
 
@@ -219,6 +288,7 @@ export class ReadingProgressIndicator {
         this.containerEl?.remove();
         this.containerEl = null;
         this.progressBarEl = null;
+        this.titleViewportEl = null;
         this.sectionNameEl = null;
         this.percentEl = null;
     }

@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import * as fs from 'fs';
+import * as path from 'path';
 import { ReadingProgressIndicator } from '../../src/ui/navigation/ReadingProgressIndicator.ts';
 
 describe('ReadingProgressIndicator Component', () => {
@@ -40,8 +42,20 @@ describe('ReadingProgressIndicator Component', () => {
         Object.defineProperty(aboutEl, 'offsetHeight', { value: 1200, configurable: true });
         Object.defineProperty(academicsEl, 'offsetHeight', { value: 1500, configurable: true });
 
-        (dom.window as any).innerHeight = 800;
-        (dom.window as any).scrollY = 0;
+        Object.defineProperty(dom.window.document.documentElement, 'scrollHeight', {
+            value: 4300,
+            configurable: true,
+        });
+        Object.defineProperty(dom.window, 'innerHeight', {
+            value: 800,
+            configurable: true,
+            writable: true,
+        });
+        Object.defineProperty(dom.window, 'scrollY', {
+            value: 0,
+            configurable: true,
+            writable: true,
+        });
     });
 
     afterEach(() => {
@@ -56,6 +70,7 @@ describe('ReadingProgressIndicator Component', () => {
         const container = dom.window.document.getElementById('readingProgressIndicator');
         expect(container).not.toBeNull();
         expect(container?.getAttribute('role')).toBe('progressbar');
+        expect(container?.getAttribute('aria-label')).toBe('Document reading progress');
 
         const bar = dom.window.document.getElementById('readingProgressBar');
         expect(bar).not.toBeNull();
@@ -64,29 +79,28 @@ describe('ReadingProgressIndicator Component', () => {
         expect(badge).not.toBeNull();
     });
 
-    it('remains inactive while scrolling in hero section above tracked sections', () => {
-        // Hero section - both sections are far down
+    it('remains inactive at scrollY = 0 above tracked sections', () => {
         aboutEl.getBoundingClientRect = () => ({
-            top: 600,
-            bottom: 1800,
+            top: 800,
+            bottom: 2000,
             left: 0,
             right: 1000,
             width: 1000,
             height: 1200,
             x: 0,
-            y: 600,
+            y: 800,
             toJSON: () => {}
         });
 
         academicsEl.getBoundingClientRect = () => ({
-            top: 1800,
-            bottom: 3300,
+            top: 2000,
+            bottom: 3500,
             left: 0,
             right: 1000,
             width: 1000,
             height: 1500,
             x: 0,
-            y: 1800,
+            y: 2000,
             toJSON: () => {}
         });
 
@@ -94,57 +108,86 @@ describe('ReadingProgressIndicator Component', () => {
         indicator.update();
 
         expect(indicator.isVisible()).toBe(false);
+        expect(indicator.getProgress()).toBe(0);
         const container = dom.window.document.getElementById('readingProgressIndicator');
         expect(container?.classList.contains('is-active')).toBe(false);
     });
 
-    it('activates and calculates reading progress when inside the About section', () => {
-        // About section has scrolled into reading horizon
+    it('calculates progress across the entire document (0% to 100%) instead of per-section', () => {
+        // Max scroll = 4300 - 800 = 3500
         aboutEl.getBoundingClientRect = () => ({
-            top: 0,
-            bottom: 1200,
+            top: 50,
+            bottom: 1250,
             left: 0,
             right: 1000,
             width: 1000,
             height: 1200,
             x: 0,
-            y: 0,
+            y: 50,
             toJSON: () => {}
         });
 
         academicsEl.getBoundingClientRect = () => ({
-            top: 1200,
-            bottom: 2700,
+            top: 1250,
+            bottom: 2750,
             left: 0,
             right: 1000,
             width: 1000,
             height: 1500,
             x: 0,
-            y: 1200,
+            y: 1250,
             toJSON: () => {}
         });
 
         indicator = new ReadingProgressIndicator();
+
+        // Scroll halfway through the entire document (1750 / 3500 = 0.5 -> 50%)
+        (dom.window as any).scrollY = 1750;
         indicator.update();
 
         expect(indicator.isVisible()).toBe(true);
+        expect(indicator.getProgress()).toBe(0.5);
         expect(indicator.getActiveSection()?.id).toBe('about');
-        expect(indicator.getActiveSection()?.label).toBe('About SJCCC');
-        expect(indicator.getProgress()).toBeGreaterThan(0);
-        expect(indicator.getProgress()).toBeLessThanOrEqual(1);
 
-        const sectionName = dom.window.document.getElementById('readingSectionName');
-        expect(sectionName?.textContent).toBe('About SJCCC');
+        const bar = dom.window.document.getElementById('readingProgressBar') as HTMLElement;
+        expect(bar.style.transform).toBe('scaleX(0.5)');
+        expect(dom.window.document.getElementById('readingProgressPercent')?.textContent).toBe('50%');
 
-        const percentEl = dom.window.document.getElementById('readingProgressPercent');
-        expect(percentEl?.textContent).toMatch(/^\d+%/);
+        // Scroll all the way to the bottom past tracked sections (3500 / 3500 = 1 -> 100%)
+        aboutEl.getBoundingClientRect = () => ({
+            top: -2700,
+            bottom: -1500,
+            left: 0,
+            right: 1000,
+            width: 1000,
+            height: 1200,
+            x: 0,
+            y: -2700,
+            toJSON: () => {}
+        });
+        academicsEl.getBoundingClientRect = () => ({
+            top: -1500,
+            bottom: 0,
+            left: 0,
+            right: 1000,
+            width: 1000,
+            height: 1500,
+            x: 0,
+            y: -1500,
+            toJSON: () => {}
+        });
 
-        const container = dom.window.document.getElementById('readingProgressIndicator');
-        expect(container?.classList.contains('is-active')).toBe(true);
+        (dom.window as any).scrollY = 3500;
+        indicator.update();
+
+        expect(indicator.isVisible()).toBe(true);
+        expect(indicator.getProgress()).toBe(1);
+        expect(bar.style.transform).toBe('scaleX(1)');
+        expect(dom.window.document.getElementById('readingProgressPercent')?.textContent).toBe('100%');
+        expect(indicator.getActiveSection()?.label).toBe('Academic Pathways');
     });
 
     it('switches to Academic Pathways when scrolling into Academics section', () => {
-        // About section has passed; Academics is in view
         aboutEl.getBoundingClientRect = () => ({
             top: -1200,
             bottom: 0,
@@ -169,48 +212,40 @@ describe('ReadingProgressIndicator Component', () => {
             toJSON: () => {}
         });
 
+        (dom.window as any).scrollY = 1940;
         indicator = new ReadingProgressIndicator();
         indicator.update();
 
         expect(indicator.isVisible()).toBe(true);
         expect(indicator.getActiveSection()?.id).toBe('academics');
         expect(indicator.getActiveSection()?.label).toBe('Academic Pathways');
-
-        const sectionName = dom.window.document.getElementById('readingSectionName');
-        expect(sectionName?.textContent).toBe('Academic Pathways');
+        expect(dom.window.document.getElementById('readingSectionName')?.textContent).toBe('Academic Pathways');
     });
 
-    it('fades out when scrolling past Academics into News section', () => {
-        // Both sections have scrolled completely off the top
+    it('activates rotational pan when badge label overflows available viewport width', () => {
+        (dom.window as any).scrollY = 800;
         aboutEl.getBoundingClientRect = () => ({
-            top: -2700,
-            bottom: -1500,
+            top: 0,
+            bottom: 1200,
             left: 0,
-            right: 1000,
-            width: 1000,
+            right: 320,
+            width: 320,
             height: 1200,
             x: 0,
-            y: -2700,
-            toJSON: () => {}
-        });
-
-        academicsEl.getBoundingClientRect = () => ({
-            top: -1500,
-            bottom: 0,
-            left: 0,
-            right: 1000,
-            width: 1000,
-            height: 1500,
-            x: 0,
-            y: -1500,
+            y: 0,
             toJSON: () => {}
         });
 
         indicator = new ReadingProgressIndicator();
-        indicator.update();
+        const viewportEl = dom.window.document.getElementById('readingSectionViewport') as HTMLElement;
+        const nameEl = dom.window.document.getElementById('readingSectionName') as HTMLElement;
 
-        expect(indicator.isVisible()).toBe(false);
-        expect(indicator.getActiveSection()).toBeNull();
+        Object.defineProperty(viewportEl, 'clientWidth', { value: 110, configurable: true });
+        Object.defineProperty(nameEl, 'scrollWidth', { value: 165, configurable: true });
+
+        indicator.syncBadgeTextRotation();
+        expect(viewportEl.classList.contains('is-rotating')).toBe(true);
+        expect(nameEl.style.getPropertyValue('--badge-overflow-x')).toBe('-59px');
     });
 
     it('cleans up elements and event listeners on destroy()', () => {
@@ -221,7 +256,7 @@ describe('ReadingProgressIndicator Component', () => {
         expect(dom.window.document.getElementById('readingProgressIndicator')).toBeNull();
     });
 
-    it('supports custom multi-section configurations including dates, results, and testimonials', () => {
+    it('supports custom multi-section configurations', () => {
         const customSections = [
             { id: 'about', label: 'About SJCCC' },
             { id: 'academics', label: 'Academic Pathways' },
@@ -235,10 +270,9 @@ describe('ReadingProgressIndicator Component', () => {
             { id: 'location', label: 'Campus Location & Contact' },
         ];
 
+        (dom.window as any).scrollY = 750;
         indicator = new ReadingProgressIndicator({ sections: customSections });
-        expect(indicator).toBeDefined();
 
-        // Simulate reading in about section
         aboutEl.getBoundingClientRect = () => ({
             top: 50,
             bottom: 1250,
@@ -255,5 +289,28 @@ describe('ReadingProgressIndicator Component', () => {
         expect(indicator.isVisible()).toBe(true);
         expect(indicator.getActiveSection()?.id).toBe('about');
         expect(indicator.getActiveSection()?.label).toBe('About SJCCC');
+    });
+
+    it('positions badge below announcement bar via --bar-height, removes mobile ellipsis clipping, and removes bottom pill golden line', () => {
+        const readingCss = fs.readFileSync(path.join(process.cwd(), 'src/css/components/reading-progress.css'), 'utf-8');
+        const navMobileCss = fs.readFileSync(path.join(process.cwd(), 'src/css/layout/navigation-mobile.css'), 'utf-8');
+        const indexHtml = fs.readFileSync(path.join(process.cwd(), 'index.html'), 'utf-8');
+
+        // Badge positioned below #announcementBar and transitions smoothly on dismiss
+        expect(readingCss).toContain('calc(var(--header-height, 72px) + var(--bar-height, 0px) + 10px)');
+        expect(readingCss).toContain('calc(var(--header-height, 64px) + var(--bar-height, 0px) + 6px)');
+        expect(readingCss).toContain('top 280ms cubic-bezier(0.16, 1, 0.3, 1)');
+
+        // No 140px ellipsis truncation cutoff
+        expect(readingCss).not.toContain('max-width: 140px');
+        expect(readingCss).not.toContain('text-overflow: ellipsis');
+        expect(readingCss).toContain('@keyframes readingBadgeTitleRotate');
+        expect(readingCss).toContain('clamp(');
+
+        // Bottom nav pill golden line removed from HTML and CSS
+        expect(indexHtml).not.toContain('id="mobileBottomProgressTrack"');
+        expect(indexHtml).not.toContain('id="mobileBottomProgressFill"');
+        expect(navMobileCss).not.toContain('.mobile-bottom-progress-track');
+        expect(navMobileCss).not.toContain('.mobile-bottom-progress-fill');
     });
 });
