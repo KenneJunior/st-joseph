@@ -32,7 +32,7 @@ interface ExtendedNotificationOptions extends NotificationOptions {
 // 1. Versioning & Cache Namespaces
 // ---------------------------------------------------------------------------
 
-export const CACHE_VERSION = 'v2.0.0';
+export const CACHE_VERSION = 'v2.1.0';
 const CACHE_PREFIX = 'sjccc';
 
 export const CACHES = {
@@ -148,14 +148,18 @@ function classifyRequest(request: Request, url: URL): RequestClassification {
         return 'navigation';
     }
 
-    // 2. Dev server artefacts, WebSockets, browser extensions
+    // 2. Dev server artefacts, unhashed Vite /src/* modules, WebSockets, browser extensions
     const pathname = url.pathname;
     if (
+        pathname.startsWith('/src/') ||
         pathname.startsWith('/@vite/') ||
         pathname.startsWith('/@fs/') ||
         pathname.startsWith('/@id/') ||
         pathname.startsWith('/__vite_ping') ||
         pathname.startsWith('/node_modules/') ||
+        url.searchParams.has('t') ||
+        url.searchParams.has('import') ||
+        url.searchParams.has('v') ||
         url.protocol === 'chrome-extension:' ||
         url.protocol === 'blob:' ||
         url.protocol === 'data:'

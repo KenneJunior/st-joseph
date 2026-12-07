@@ -50,6 +50,14 @@ function triggerSafeReload(): void {
     window.location.reload();
 }
 
+function isViteDevMode(): boolean {
+    try {
+        return Boolean((import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV);
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Register the service worker and handle lifecycle events.
  */
@@ -70,7 +78,11 @@ export const registerServiceWorker = (): void => {
                 console.log('Scope:', registration.scope);
 
                 if (registration.waiting && navigator.serviceWorker.controller) {
-                    showUpdateNotification(registration);
+                    if (isViteDevMode()) {
+                        registration.waiting.postMessage({ type: 'SKIP_WAITING' });
+                    } else {
+                        showUpdateNotification(registration);
+                    }
                 }
 
                 handleServiceWorkerUpdates(registration);
@@ -98,6 +110,15 @@ const handleServiceWorkerUpdates = (registration: ServiceWorkerRegistration): vo
 
         newWorker.addEventListener('statechange', (): void => {
             if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                if (isViteDevMode()) {
+                    try {
+                        newWorker.postMessage({ type: 'SKIP_WAITING' });
+                    } catch {
+                        // Ignore postMessage failure
+                    }
+                    return;
+                }
+
                 console.log(
                     '%c🔄 New update available!',
                     `color: ${COLORS.goldLight}; font-weight: bold;`

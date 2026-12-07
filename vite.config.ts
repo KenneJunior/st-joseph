@@ -83,6 +83,7 @@ export default defineConfig(({ mode }) => {
                             const distSwPath = resolve(rootDir, 'dist/sw.js');
                             if (existsSync(distSwPath)) {
                                 res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+                                res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
                                 res.end(readFileSync(distSwPath, 'utf-8'));
                                 return;
                             }
