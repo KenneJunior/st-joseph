@@ -205,10 +205,16 @@ export class MobileNavigation {
         // 1. Explicitly revoke active class from utility modals & drawer buttons
         const bottomMenuToggle = document.getElementById('bottomNavMenuToggle');
         const bottomMyRemindersBtn = document.getElementById('bottomMyRemindersBtn');
+        const bottomSearchBtn = document.getElementById('bottomSearchBtn');
+        const headerSearchBtn = document.getElementById('headerSearchBtn');
         bottomMenuToggle?.classList.remove('active');
         bottomMenuToggle?.setAttribute('aria-expanded', 'false');
         bottomMyRemindersBtn?.classList.remove('active');
         bottomMyRemindersBtn?.setAttribute('aria-expanded', 'false');
+        bottomSearchBtn?.classList.remove('active');
+        bottomSearchBtn?.setAttribute('aria-expanded', 'false');
+        headerSearchBtn?.classList.remove('active');
+        headerSearchBtn?.setAttribute('aria-expanded', 'false');
 
         // 2. Identify the active section according to ScrollSpy (or fallback to heroSection)
         if (ScrollSpy.instance) {
@@ -266,6 +272,17 @@ export class MobileNavigation {
                 bottomIcon.className = isActive ? 'bi bi-x-circle-fill' : 'bi bi-grid-fill';
             }
             if (isActive) {
+                const searchModal = document.getElementById('globalSearchModal');
+                if (searchModal && !searchModal.hidden) {
+                    searchModal.classList.remove('is-open');
+                    searchModal.hidden = true;
+                    document.body.classList.remove('global-search-open');
+                }
+                document.getElementById('bottomSearchBtn')?.classList.remove('active');
+                document.getElementById('bottomSearchBtn')?.setAttribute('aria-expanded', 'false');
+                document.getElementById('headerSearchBtn')?.classList.remove('active');
+                document.getElementById('headerSearchBtn')?.setAttribute('aria-expanded', 'false');
+
                 // Deactivate other tabs in bottom bar so Menu is highlighted while open
                 if (this.bottomBar) {
                     this.bottomBar.querySelectorAll<HTMLElement>('.mobile-bottom-item').forEach((item) => {
@@ -332,10 +349,13 @@ export class MobileNavigation {
         bottomLinks.forEach((link) => {
             link.addEventListener('click', () => {
                 this.closeMenu();
-                // Revoke active from menu and reminders
+                // Revoke active from menu, reminders, and search
                 this.bottomMenuToggle?.classList.remove('active');
                 const remindersBtn = document.getElementById('bottomMyRemindersBtn');
                 remindersBtn?.classList.remove('active');
+                const searchBtn = document.getElementById('bottomSearchBtn');
+                searchBtn?.classList.remove('active');
+                searchBtn?.setAttribute('aria-expanded', 'false');
 
                 const target = link.getAttribute('data-nav-target') || link.getAttribute('href')?.replace(/^#/, '');
                 if (target) {

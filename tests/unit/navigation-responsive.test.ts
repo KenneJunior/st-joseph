@@ -129,6 +129,68 @@ describe('SJCCC Top Navigation — Responsive Spacing, Adaptive Layout & Transit
             // Text reveals smoothly on hover, focus, or active
             expect(navCss).toContain('#navMenu a.nav-link:hover .nav-text,\n#navMenu a.nav-link:focus-visible .nav-text,\n#navMenu a.nav-link.active .nav-text {\n  max-width: 120px;\n  opacity: 1;');
         });
+
+        it('prevents flexbox crushing of active section names and reserves horizontal header breathing room', () => {
+            expect(navCss).toContain('flex-shrink: 0;');
+            expect(navCss).toContain('@media (min-width: 1201px)');
+            expect(navCss).toContain('max-width: 160px;');
+            expect(headerCss).toContain('@media (min-width: 1201px) and (max-width: 1519px)');
+            expect(headerCss).toContain('@media (min-width: 1520px)');
+        });
+
+        it('keeps the exact same header font family and italic styling across all breakpoints while expanding brand space at <= 1200px', () => {
+            const headingMatches = headerCss.match(/font-family:\s*var\(--font-heading\);/g) ?? [];
+            const italicMatches = headerCss.match(/font-style:\s*italic;/g) ?? [];
+            expect(headingMatches.length).toBeGreaterThanOrEqual(7);
+            expect(italicMatches.length).toBeGreaterThanOrEqual(12);
+
+            expect(navMobileCss).toContain('flex: 1 1 auto;\n    max-width: none;');
+            expect(navMobileCss).not.toContain('max-width: calc(100% - 320px)');
+            expect(navMobileCss).not.toContain('max-width: calc(100% - 290px)');
+            expect(navMobileCss).not.toContain('max-width: calc(100% - 260px)');
+
+            expect(headerCss).toContain('@media (max-width: 1200px) and (min-width: 960px)');
+            expect(headerCss).toContain('@media (max-width: 959px) and (min-width: 769px)');
+        });
+
+        it('ensures open navigation drawer sits above #mainHeader::after, reading-progress-indicator, and #announcementBar', () => {
+            const tokensCss = fs.readFileSync(path.join(rootDir, 'src/css/core/tokens.css'), 'utf-8');
+            const announcementCss = fs.readFileSync(path.join(rootDir, 'src/css/features/announcement.css'), 'utf-8');
+            const readingProgressCss = fs.readFileSync(path.join(rootDir, 'src/css/components/reading-progress.css'), 'utf-8');
+
+            const bannerMatch = tokensCss.match(/--z-banner:\s*(\d+);/);
+            const drawerMatch = tokensCss.match(/--z-drawer:\s*(\d+);/);
+            const headerMatch = tokensCss.match(/--z-header:\s*(\d+);/);
+            const modalMatch = tokensCss.match(/--z-modal:\s*(\d+);/);
+            const progressMatch = readingProgressCss.match(/\.reading-progress-indicator\s*\{[^}]*z-index:\s*(\d+);/);
+
+            expect(headerMatch).not.toBeNull();
+            expect(bannerMatch).not.toBeNull();
+            expect(drawerMatch).not.toBeNull();
+            expect(modalMatch).not.toBeNull();
+            expect(progressMatch).not.toBeNull();
+
+            const zHeader = Number(headerMatch![1]);
+            const zBanner = Number(bannerMatch![1]);
+            const zDrawer = Number(drawerMatch![1]);
+            const zModal = Number(modalMatch![1]);
+            const zProgress = Number(progressMatch![1]);
+
+            expect(zBanner).toBeGreaterThan(zHeader);
+            expect(zBanner).toBeLessThan(zDrawer);
+            expect(zProgress).toBeLessThan(zDrawer);
+            expect(zDrawer).toBeLessThan(zModal);
+
+            expect(announcementCss).toContain('z-index: var(--z-banner, 1100);');
+
+            // Header gold bottom border (#mainHeader::after) must sit below .header-inner (z-index: 2)
+            expect(headerCss).toMatch(/#mainHeader::after\s*\{[\s\S]*?z-index:\s*1;/);
+
+            // Elevate #mainHeader stacking context while drawer is open and keep close button clickable above #navMenu
+            expect(navMobileCss).toContain('body.drawer-open #mainHeader');
+            expect(navMobileCss).toContain('z-index: var(--z-drawer, 3000);');
+            expect(navMobileCss).toContain('body.drawer-open .menu-toggle');
+        });
     });
 
     describe('Top Nav Bar Cinematic Spring Animation on Active Transition', () => {

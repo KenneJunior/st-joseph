@@ -243,13 +243,14 @@ export class HeaderScroll {
             const isFocusInBar = document.activeElement ? this.bottomBar.contains(document.activeElement) : false;
             const isQuickActionsOpen = Boolean(document.getElementById('quickActionsMenu')?.classList.contains('is-open'));
             const isAiWindowOpen = Boolean(document.querySelector('.sjccc-ai-window.is-open, .sjccc-ai-overlay.is-open'));
+            const isSearchModalOpen = Boolean(document.getElementById('globalSearchModal')?.classList.contains('is-open'));
 
             if (currentScrollY <= HeaderScroll.TOP_PAGE_THRESHOLD_PX) {
                 // Near top of page: always visible and reset hysteresis pivot
                 this.isBottomBarHidden = false;
                 this.currentDirection = 'none';
                 this.scrollPivotY = currentScrollY;
-            } else if (isDrawerOpen || isFocusInBar || isQuickActionsOpen || isAiWindowOpen || this.isProgrammaticScroll) {
+            } else if (isDrawerOpen || isFocusInBar || isQuickActionsOpen || isAiWindowOpen || isSearchModalOpen || this.isProgrammaticScroll) {
                 // Focus, drawer, quick actions menu, AI modal, or programmatic scroll active: keep visible and update pivot
                 this.isBottomBarHidden = false;
                 this.scrollPivotY = currentScrollY;

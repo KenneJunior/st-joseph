@@ -162,7 +162,7 @@ html.dark-mode #mainHeader.scrolled::before {
           transparent 100%
   );
   box-shadow: 0 1px 2px rgba(200, 150, 62, 0.20);
-  z-index: 3;
+  z-index: 1;
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
@@ -255,6 +255,7 @@ html.dark-mode #mainHeader::after {
 .logo-text {
   color: var(--text-light);
   font-weight: 700;
+  font-style: italic;
   font-size: clamp(1.10rem, 0.95rem + 0.5vw, 1.32rem);
   letter-spacing: 0.3px;
   line-height: 1.2;
@@ -266,28 +267,139 @@ html.dark-mode #mainHeader::after {
 .logo-text small {
   display: block;
   font-weight: 400;
+  font-style: italic;
   font-size: clamp(0.68rem, 0.60rem + 0.2vw, 0.80rem);
   letter-spacing: 0.5px;
-  opacity: 0.75;
+  opacity: 0.78;
   font-family: var(--font-body);
   white-space: nowrap;
 }
 
-header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1) {
-  font-size: 19.08px;
-  width: 65px;
-  height: 50px;
-  font-style: normal;
+@media (min-width: 1520px) {
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1) {
+    font-size: 19.08px;
+    width: 65px;
+    height: 50px;
+    font-style: normal;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) {
+    font-family: var(--font-heading);
+    font-size: 28.3551px;
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1) {
+    font-family: var(--font-body);
+    font-size: 12.7293px;
+    font-style: italic;
+  }
 }
 
-header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) {
-  font-size: 28.3551px;
-  font-style: italic;
-  font-weight: bold;
+/* Desktop with inline nav links (1201px - 1519px): balance brand size so nav labels never truncate */
+@media (min-width: 1201px) and (max-width: 1519px) {
+  .header-inner {
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+    gap: clamp(10px, 1.15vw, 18px);
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1),
+  .logo-icon {
+    width: clamp(44px, 3vw, 54px);
+    height: clamp(40px, 2.8vw, 46px);
+    font-size: clamp(0.88rem, 0.72rem + 0.25vw, 1.05rem);
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1),
+  .logo-text {
+    font-family: var(--font-heading);
+    font-size: clamp(1.06rem, 0.72rem + 0.56vw, 1.48rem);
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1),
+  .logo-text small {
+    font-family: var(--font-body);
+    font-size: clamp(0.64rem, 0.54rem + 0.14vw, 0.75rem);
+    font-style: italic;
+  }
 }
 
-header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1) {
-  font-size: 12.7293px;
+/* iPad / Tablet mode (960px - 1200px): top nav links move to menu drawer, school name fills open header space */
+@media (max-width: 1200px) and (min-width: 960px) {
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1),
+  .logo-icon {
+    width: 60px;
+    height: 48px;
+    font-size: 1.08rem;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1),
+  .logo-text {
+    font-family: var(--font-heading);
+    font-size: 28.3551px;
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1),
+  .logo-text small {
+    font-family: var(--font-body);
+    font-size: 12.7293px;
+    font-style: italic;
+  }
+}
+
+/* Narrower tablet mode (769px - 959px): fill remaining space gracefully beside action controls */
+@media (max-width: 959px) and (min-width: 769px) {
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1),
+  .logo-icon {
+    width: clamp(46px, 5.2vw, 56px);
+    height: clamp(42px, 4.6vw, 46px);
+    font-size: clamp(0.92rem, 0.76rem + 0.25vw, 1.04rem);
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1),
+  .logo-text {
+    font-family: var(--font-heading);
+    font-size: clamp(1.38rem, 0.50rem + 1.65vw, 1.772rem);
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1),
+  .logo-text small {
+    font-family: var(--font-body);
+    font-size: clamp(0.70rem, 0.52rem + 0.26vw, 0.80rem);
+    font-style: italic;
+  }
+}
+
+/* Mobile (<= 768px): header actions hidden, school name spans full header width prominently */
+@media (max-width: 768px) {
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > div:nth-of-type(1),
+  .logo-icon {
+    width: clamp(42px, 11vw, 58px);
+    height: clamp(38px, 9.5vw, 46px);
+    font-size: clamp(0.86rem, 0.70rem + 0.55vw, 1.08rem);
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1),
+  .logo-text {
+    font-family: var(--font-heading);
+    font-size: clamp(1.30rem, 0.84rem + 2.45vw, 1.772rem);
+    font-style: italic;
+    font-weight: 700;
+  }
+
+  header#mainHeader:nth-of-type(1) > div:nth-of-type(1) > a:nth-of-type(1) > span:nth-of-type(1) > small:nth-of-type(1),
+  .logo-text small {
+    font-family: var(--font-body);
+    font-size: clamp(0.64rem, 0.44rem + 0.48vw, 0.80rem);
+    font-style: italic;
+  }
 }
 
 .logo-motto {
@@ -504,6 +616,19 @@ html.dark-mode .header-theme-toggle {
    Prevents any right-corner overflow: Install & Reminders adapt gracefully
    so Theme Toggle and Prospectus are guaranteed 100% visible inside viewport.
    ========================================================================== */
+@media (max-width: 1440px) and (min-width: 1361px) {
+  .header-action-btn {
+    height: 38px;
+    padding: 0 11px;
+    font-size: 0.80rem;
+    gap: 6px;
+  }
+
+  .header-actions {
+    gap: 6px;
+  }
+}
+
 @media (max-width: 1360px) and (min-width: 1025px) {
   .header-action-btn.header-install-btn {
     width: 38px;
@@ -523,6 +648,24 @@ html.dark-mode .header-theme-toggle {
   }
   .header-action-btn.header-reminders-btn .header-btn-text {
     display: none;
+  }
+  .header-action-btn.header-search-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .header-action-btn.header-prospectus-btn {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    gap: 5px;
+  }
+  .header-theme-toggle {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
   }
   .header-actions {
     gap: 6px;

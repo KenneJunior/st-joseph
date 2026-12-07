@@ -122,13 +122,15 @@ export class BottomBarSwipeNavigator {
                 item.getAttribute('href')?.startsWith('#')
             );
 
-            // Exclude utility buttons (Theme, Reminders, Menu)
+            // Exclude utility buttons (Theme, Search, Reminders, Menu)
             const isUtilityButton =
                 item.classList.contains('mobile-bottom-item--theme') ||
+                item.classList.contains('mobile-bottom-item--search') ||
                 item.classList.contains('mobile-bottom-item--reminders') ||
                 item.classList.contains('mobile-bottom-item--menu') ||
                 item.classList.contains('mobile-bottom-toggle') ||
                 item.id === 'bottomThemeToggle' ||
+                item.id === 'bottomSearchBtn' ||
                 item.id === 'bottomMyRemindersBtn' ||
                 item.id === 'bottomNavMenuToggle';
 
@@ -382,7 +384,7 @@ export class BottomBarSwipeNavigator {
                 // 3. Academic Calendar Timeline Scrubber & Virtual Campus Map
                 '.timeline-track-container, .timeline-milestones-track, #campusMapContainer, .campus-map-interactive-container, .campus-map-viewport, #campusMapCanvasWrap, #campusMapEmbed, .map-container, ' +
                 // 4. Modals, Sheets, Overlays & Form Inputs
-                'dialog[open], .my-reminders-overlay, .enquiry-modal.is-active, .past-modal-overlay, ' +
+                'dialog[open], .my-reminders-overlay, .enquiry-modal.is-active, .past-modal-overlay, .global-search-overlay, #globalSearchModal, ' +
                 'input, textarea, select, button[data-interactive]'
             ) ||
             document.body?.classList.contains('drawer-open')

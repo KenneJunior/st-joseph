@@ -35,9 +35,6 @@ const DOCK_APP_HTML = `
   </main>
 
   <nav class="mobile-bottom-bar" id="mobileBottomBar" aria-label="Mobile Navigation">
-    <div class="mobile-bottom-progress-track" id="mobileBottomProgressTrack">
-      <div class="mobile-bottom-progress-fill" id="mobileBottomProgressFill"></div>
-    </div>
     <div class="mobile-bottom-glider" id="mobileBottomGlider"></div>
     <button type="button" class="mobile-bottom-item mobile-bottom-item--theme" id="bottomThemeToggle">Theme</button>
     <a href="#heroSection" class="mobile-bottom-item mobile-bottom-item--home active" data-nav-target="heroSection">Home</a>
@@ -326,15 +323,13 @@ describe('Bottom Nav Pill — Progressive Section Scaling & Active State Revocat
             });
         });
 
-        it('computes scroll progress and applies hardware-accelerated scaleX to the progress fill', () => {
-            const fill = document.getElementById('mobileBottomProgressFill')!;
-
+        it('computes document scroll progress metadata without rendering a bottom progress line', () => {
             // At top (scrollY = 0)
             Object.defineProperty(dom.window, 'scrollY', { value: 0, configurable: true });
             scrollSpy.updateScrollProgressAndActiveSection();
 
+            expect(document.getElementById('mobileBottomProgressFill')).toBeNull();
             expect(scrollSpy.getScrollProgress()).toBe(0);
-            expect(fill.style.transform).toBe('scaleX(0)');
             expect(bottomBar.getAttribute('data-scroll-progress')).toBe('0');
 
             // At halfway (scrollY = 1800 of 3600 max scroll)
@@ -342,7 +337,6 @@ describe('Bottom Nav Pill — Progressive Section Scaling & Active State Revocat
             scrollSpy.updateScrollProgressAndActiveSection();
 
             expect(scrollSpy.getScrollProgress()).toBe(0.5);
-            expect(fill.style.transform).toBe('scaleX(0.5)');
             expect(bottomBar.style.getPropertyValue('--scroll-progress')).toBe('50.0%');
             expect(bottomBar.getAttribute('data-scroll-progress')).toBe('50');
 
@@ -351,7 +345,6 @@ describe('Bottom Nav Pill — Progressive Section Scaling & Active State Revocat
             scrollSpy.updateScrollProgressAndActiveSection();
 
             expect(scrollSpy.getScrollProgress()).toBe(1);
-            expect(fill.style.transform).toBe('scaleX(1)');
             expect(bottomBar.getAttribute('data-scroll-progress')).toBe('100');
         });
 
@@ -416,15 +409,12 @@ describe('Bottom Nav Pill — Progressive Section Scaling & Active State Revocat
         });
 
         it('dispatches scroll event and throttles via requestAnimationFrame', async () => {
-            const fill = document.getElementById('mobileBottomProgressFill')!;
-
             Object.defineProperty(dom.window, 'scrollY', { value: 1800, configurable: true });
             dom.window.dispatchEvent(new dom.window.Event('scroll'));
 
             // Allow requestAnimationFrame / setTimeout tick to run
             await new Promise((resolve) => setTimeout(resolve, 15));
 
-            expect(fill.style.transform).toBe('scaleX(0.5)');
             expect(bottomBar.getAttribute('data-scroll-progress')).toBe('50');
         });
     });

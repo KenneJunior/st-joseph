@@ -39,7 +39,6 @@ export class ScrollSpy {
     private isProgrammaticScroll: boolean = false;
     private programmaticTimer: number | null = null;
 
-    private progressFill: HTMLElement | null = null;
     private scrollRafId: number | null = null;
     private onScrollBound: (() => void) | null = null;
 
@@ -174,12 +173,10 @@ export class ScrollSpy {
      * to update scroll progress and active section indicators as the user moves through content.
      */
     private bindScrollTracking(): void {
-        this.progressFill = document.getElementById('mobileBottomProgressFill');
-
         this.onScrollBound = () => this.onScroll();
         window.addEventListener('scroll', this.onScrollBound, { passive: true });
 
-        // Initial progress calculation
+        // Initial active section evaluation
         this.updateScrollProgressAndActiveSection();
     }
 
@@ -210,12 +207,9 @@ export class ScrollSpy {
     }
 
     /**
-     * Updates the continuous reading progress track on the bottom pill using GPU-accelerated scaleX transform.
+     * Synchronizes scroll progress metadata on the bottom dock without rendering a progress line.
      */
     public updateProgressIndicator(progress: number): void {
-        if (this.progressFill) {
-            this.progressFill.style.transform = `scaleX(${progress})`;
-        }
         if (this.bottomBar) {
             const pct = Math.round(progress * 100);
             this.bottomBar.style.setProperty('--scroll-progress', `${(progress * 100).toFixed(1)}%`);
@@ -407,13 +401,15 @@ export class ScrollSpy {
         // 2. Update Mobile Bottom Dock (#mobileBottomBar)
         let activeBottomLink: HTMLElement | null = null;
         if (this.bottomLinks) {
-            // Guard: If Menu or Reminders modal is currently open, don't steal active state
+            // Guard: If Menu, Reminders, or Search modal is currently open, don't steal active state
             const menuToggle = document.getElementById('bottomNavMenuToggle');
             const remindersBtn = document.getElementById('bottomMyRemindersBtn');
+            const searchBtn = document.getElementById('bottomSearchBtn');
             const isMenuOpen = menuToggle?.classList.contains('active');
             const isRemindersOpen = remindersBtn?.classList.contains('active');
+            const isSearchOpen = searchBtn?.classList.contains('active');
 
-            if (!isMenuOpen && !isRemindersOpen) {
+            if (!isMenuOpen && !isRemindersOpen && !isSearchOpen) {
                 const canonicalDockTarget = this.resolveVisibleBottomTarget(getCanonicalTargetForSection(cleanId));
 
                 let hasReachedActive = false;
