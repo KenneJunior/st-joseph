@@ -3,7 +3,6 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { JSDOM } from 'jsdom';
 import { ProspectusApp } from '../../src/pages/prospectus/prospectus.ts';
-import { STORAGE_KEYS } from '../../src/core/storage/storageKeys.ts';
 
 describe('SJCCC Redesigned Prospectus Interactive Suite', () => {
     const rootDir = process.cwd();
@@ -92,15 +91,21 @@ describe('SJCCC Redesigned Prospectus Interactive Suite', () => {
 
     it('includes redesigned HTML sections and modular CSS properties across src/css/prospectus/*.css', () => {
         expect(htmlContent).toContain('id="loader"');
+        expect(htmlContent).toContain('class="ld-stage"');
+        expect(htmlContent).toContain('class="ld-crest"');
+        expect(htmlContent).toContain('class="ld-track"');
         expect(htmlContent).toContain('id="progress"');
         expect(htmlContent).toContain('class="hero"');
         expect(htmlContent).toContain('class="ticker"');
         expect(htmlContent).toContain('id="books-stationery"');
-        expect(htmlContent).toContain('id="userSettingsSection"');
+        expect(htmlContent).not.toContain('id="userSettingsSection"');
         expect(htmlContent).toContain('id="estTotal"');
         expect(htmlContent).toContain('name="cy"');
+        expect(htmlContent).toContain('id="headerSearchBtn"');
+        expect(htmlContent).toContain('id="globalSearchModal"');
 
         // Entrypoint delegates cleanly to all modular CSS stylesheets
+        expect(cssEntrypoint).toContain("@import './features/global-search.css'");
         expect(cssEntrypoint).toContain("@import './prospectus/variables.css'");
         expect(cssEntrypoint).toContain("@import './prospectus/header.css'");
         expect(cssEntrypoint).toContain("@import './prospectus/sections.css'");
@@ -120,7 +125,13 @@ describe('SJCCC Redesigned Prospectus Interactive Suite', () => {
         expect(readModuleCss('footer.css')).toContain('.strip');
         expect(readModuleCss('print.css')).toContain('.dt tr.dim');
         expect(readModuleCss('header.css')).toContain('margin-top: env(safe-area-inset-top, 0px)');
+        expect(readModuleCss('header.css')).toContain('html.prospectus-page .header-search-btn');
+        expect(readModuleCss('base.css')).toContain('.sr-only');
+        expect(readModuleCss('document.css')).toContain('/assets/st_joseph_prospectus.jfif');
         expect(allModularCss).toContain('--st:');
+
+        const swSource = fs.readFileSync(path.join(rootDir, 'src/sw.ts'), 'utf-8');
+        expect(swSource).toContain("pathname.startsWith('/src/')");
     });
 
     it('splits hero heading words for animation, clones ticker track, and staggers nav/card items', () => {
@@ -197,24 +208,70 @@ describe('SJCCC Redesigned Prospectus Interactive Suite', () => {
         expect(menuToggle!.getAttribute('aria-expanded')).toBe('false');
     });
 
-    it('persists milestone push setting toggle and notifies Android bridge', () => {
-        const androidMock = { setMilestonePushEnabled: vi.fn() };
-        (dom.window as any).SjcccAndroid = androidMock;
+    it('verifies userSettingsSection is removed from DOM and header nav', () => {
+        appInstance = new ProspectusApp();
+
+        expect(document.getElementById('userSettingsSection')).toBeNull();
+        expect(document.getElementById('sjcccMilestonePushToggle')).toBeNull();
+        expect(document.querySelector('#navMenu a[href="#userSettingsSection"]')).toBeNull();
+    });
+
+    it('opens the shared global search modal on prospectus and highlights fuzzy & synonym matches in real time', () => {
+        appInstance = new ProspectusApp();
+
+        const searchBtn = document.getElementById('headerSearchBtn') as HTMLButtonElement | null;
+        const modalEl = document.getElementById('globalSearchModal') as HTMLElement | null;
+        const inputEl = document.getElementById('globalSearchInput') as HTMLInputElement | null;
+
+        expect(searchBtn).not.toBeNull();
+        expect(modalEl).not.toBeNull();
+        expect(inputEl).not.toBeNull();
+        expect(modalEl!.hidden).toBe(true);
+
+        searchBtn!.click();
+        expect(modalEl!.hidden).toBe(false);
+        expect(modalEl!.classList.contains('is-open')).toBe(true);
+
+        // Typo/synonym search ("hostel" -> Boarding section; "tuiton" -> Fees section)
+        inputEl!.value = 'hostel';
+        inputEl!.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+        vi.advanceTimersByTime(50);
+
+        const bodyEl = document.getElementById('globalSearchBody')!;
+        expect(bodyEl.hidden).toBe(false);
+        expect(bodyEl.textContent).toContain('Boarding');
+        expect(document.querySelectorAll('#printableArea mark.gs-page-highlight').length).toBeGreaterThan(0);
+
+        document.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(document.querySelectorAll('mark.gs-page-highlight')).toHaveLength(0);
+    });
+
+    it('dismisses the prospectus loader immediately without fake holdback when the page has already loaded', () => {
+        const normalMotionMock = vi.fn().mockImplementation(() => ({
+            matches: false,
+            media: '',
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        }));
+        globalThis.matchMedia = normalMotionMock;
+        Object.defineProperty(dom.window, 'matchMedia', {
+            value: normalMotionMock,
+            configurable: true,
+            writable: true,
+        });
+        Object.defineProperty(document, 'readyState', {
+            value: 'complete',
+            configurable: true,
+        });
 
         appInstance = new ProspectusApp();
 
-        const pushToggle = document.getElementById('sjcccMilestonePushToggle') as HTMLInputElement | null;
-        const pushStatus = document.getElementById('milestonePushStatus');
-        expect(pushToggle).not.toBeNull();
-        expect(pushToggle!.checked).toBe(true);
-        expect(pushStatus?.textContent).toContain('Enabled');
-
-        pushToggle!.checked = false;
-        pushToggle!.dispatchEvent(new dom.window.Event('change', { bubbles: true }));
-
-        expect(localStorage.getItem(STORAGE_KEYS.MILESTONE_PUSH_ENABLED)).toBe('false');
-        expect(localStorage.getItem(STORAGE_KEYS.NOTIFICATIONS_MUTED)).toBe('true');
-        expect(androidMock.setMilestonePushEnabled).toHaveBeenCalledWith(false);
-        expect(pushStatus?.textContent).toContain('Disabled');
+        expect(document.documentElement.classList.contains('ready')).toBe(true);
+        const loader = document.getElementById('loader');
+        expect(loader?.classList.contains('out')).toBe(true);
     });
 });
