@@ -10,6 +10,9 @@ export const HOME_SELECTORS = {
     menuToggle: 'menuToggle',
     navMenu: 'navMenu',
     themeToggle: 'themeToggle',
+    headerSearchBtn: 'headerSearchBtn',
+    bottomSearchBtn: 'bottomSearchBtn',
+    globalSearchModal: 'globalSearchModal',
     navLinks: '#navMenu a.nav-link:not(#installApp)',
     smoothScrollLinks: 'a[href^="#"]',
 

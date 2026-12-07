@@ -147,10 +147,9 @@ export function getCanonicalTargetForSection(sectionId: string): string | null {
 
 /**
  * Canonical visual order of all mobile bottom bar items:
- * Theme (1) -> Home (2) -> Academics (3) -> Dates (4) -> News (5) -> Results (6) -> Map (7) -> Location (8) -> Reminders (9) -> Menu (10)
+ * Theme (1) -> Home (2) -> Academics (3) -> Dates (4) -> News (5) -> Results (6) -> Map (7) -> Location (8) -> Search (9) -> Reminders (10) -> Menu (11)
  */
 export const DOCK_CANONICAL_ORDER: readonly string[] = [
-    'mobileBottomProgressTrack',
     'mobileBottomGlider',
     'bottomThemeToggle',
     'heroSection',
@@ -160,6 +159,7 @@ export const DOCK_CANONICAL_ORDER: readonly string[] = [
     'results',
     'campusMapSection',
     'location',
+    'bottomSearchBtn',
     'bottomMyRemindersBtn',
     'bottomNavMenuToggle',
 ] as const;

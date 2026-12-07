@@ -45,6 +45,7 @@ import { initAllBlurredImages } from '../../ui/utils/BlurredImageLoader.ts';
 import { TestimonialsSection } from '../../features/testimonials/TestimonialsSection.ts';
 import { QuickActionsMenu } from '../../features/quick-actions/QuickActionsMenu.ts';
 import { ReadingProgressIndicator } from '../../ui/navigation/ReadingProgressIndicator.ts';
+import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
 
 export class HomeApp {
     constructor() {
@@ -282,6 +283,9 @@ export class HomeApp {
                 { id: 'location', label: 'Campus Location & Contact' },
             ],
         });
+
+        // 25. Global Keyword Search Modal (Bottom Pill Search, Header Search, Ctrl+K)
+        new GlobalSearchModal();
     }
 
     /**
