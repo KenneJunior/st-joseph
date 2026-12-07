@@ -52,6 +52,7 @@
 @import './features/ai-assistant.css';
 @import './features/sw-update.css';
 @import './features/quick-actions.css';
+@import './features/global-search.css';
 
 /* Motion */
 @import './motion/keyframes.css';
