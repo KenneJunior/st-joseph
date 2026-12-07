@@ -186,6 +186,227 @@ describe('Announcement Bar Theme Responsiveness', () => {
         bar.destroy();
     });
 
+    it('builds a seamless TV-style news ticker track with an aria-hidden clone and updates on updateMessage', () => {
+        const cssPath = path.resolve(process.cwd(), 'src/css/features/announcement.css');
+        const cssContent = fs.readFileSync(cssPath, 'utf-8');
+
+        expect(cssContent).toContain('@keyframes announcementTickerScroll');
+        expect(cssContent).toContain('--announcement-ticker-speed: 1;');
+        expect(cssContent).toContain('calc(var(--ticker-duration, 26s) / var(--announcement-ticker-speed, 1))');
+        expect(cssContent).toContain('animation-play-state: paused;');
+        expect(cssContent).toContain('.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed)');
+
+        const bar = new AnnouncementBar({
+            barSelector: '#announcementBar',
+            closeBtnSelector: '#announcementClose',
+            headerSelector: '#mainHeader',
+            storageKey: 'test_announcement_dismissed',
+            announcementId: 'test-notice-2026',
+        });
+
+        const textWrap = document.querySelector('.announcement-bar__text-wrap');
+        const track = document.querySelector<HTMLElement>('.announcement-bar__ticker-track');
+        const primaryMsg = track?.querySelector('.announcement-bar__message:not(.announcement-bar__ticker-clone)');
+        const cloneMsg = track?.querySelector('.announcement-bar__ticker-clone');
+
+        expect(textWrap?.classList.contains('has-ticker')).toBe(true);
+        expect(track).not.toBeNull();
+        expect(track?.style.getPropertyValue('--ticker-duration')).toMatch(/^\d+s$/);
+        expect(document.getElementById('announcementBar')?.style.getPropertyValue('--announcement-ticker-speed')).toBe('1');
+        expect(primaryMsg).not.toBeNull();
+        expect(cloneMsg).not.toBeNull();
+        expect(cloneMsg?.getAttribute('aria-hidden')).toBe('true');
+        expect(cloneMsg?.querySelector('#announcementMoreContent')).toBeNull();
+
+        bar.updateMessage('Urgent Tuition Notice:', 'Sept 15', 'Updated receipt instructions');
+        expect(document.querySelector('.announcement-bar__message:not(.announcement-bar__ticker-clone) .announcement-bar__title')?.textContent).toBe('Urgent Tuition Notice:');
+        expect(document.querySelector('.announcement-bar__ticker-clone .announcement-bar__title')?.textContent).toBe('Urgent Tuition Notice:');
+        expect(document.querySelectorAll('.announcement-bar__ticker-clone').length).toBe(1);
+
+        bar.destroy();
+    });
+
+    it('adjusts --announcement-ticker-speed via JS on user interaction, expansion, and setTickerSpeed()', () => {
+        const bar = new AnnouncementBar({
+            barSelector: '#announcementBar',
+            closeBtnSelector: '#announcementClose',
+            headerSelector: '#mainHeader',
+            storageKey: 'test_announcement_dismissed',
+            announcementId: 'test-notice-2026',
+        });
+
+        const barEl = document.getElementById('announcementBar')!;
+        const toggleBtn = document.getElementById('announcementToggleBtn')!;
+
+        // Baseline resting speed
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.DEFAULT_TICKER_SPEED);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('1');
+
+        // User hover interaction slows ticker via --announcement-ticker-speed
+        barEl.dispatchEvent(new window.MouseEvent('mouseenter'));
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.INTERACTION_TICKER_SPEED);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('0.4');
+
+        // Leaving bar restores baseline speed
+        barEl.dispatchEvent(new window.MouseEvent('mouseleave'));
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.DEFAULT_TICKER_SPEED);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('1');
+
+        // Expanding bar adjusts speed to expanded preset while keeping details accessible
+        toggleBtn.click();
+        expect(bar.isMessageExpanded()).toBe(true);
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.EXPANDED_TICKER_SPEED);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('0.35');
+
+        // Manual JS override via setTickerSpeed()
+        bar.setTickerSpeed(1.5);
+        expect(bar.getTickerSpeed()).toBe(1.5);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('1.5');
+
+        // Clearing override and collapsing restores default resting speed
+        bar.setTickerSpeed(null);
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.EXPANDED_TICKER_SPEED);
+        toggleBtn.click();
+        expect(bar.isMessageExpanded()).toBe(false);
+        expect(bar.getTickerSpeed()).toBe(AnnouncementBar.DEFAULT_TICKER_SPEED);
+        expect(barEl.style.getPropertyValue('--announcement-ticker-speed')).toBe('1');
+
+        bar.destroy();
+    });
+
+    it('updates the announcement progress indicator during ticker rotation and scales with speed', () => {
+        const cssPath = path.resolve(process.cwd(), 'src/css/features/announcement.css');
+        const cssContent = fs.readFileSync(cssPath, 'utf-8');
+        expect(cssContent).toContain('@keyframes announcementTickerProgress');
+        expect(cssContent).toContain('.announcement-bar__progress-fill');
+        expect(cssContent).toContain('animation: announcementTickerProgress calc(var(--ticker-duration, 26s) / var(--announcement-ticker-speed, 1)) linear infinite;');
+        expect(cssContent).toContain('transform: scaleX(var(--ticker-progress, 0));');
+
+        const bar = new AnnouncementBar({
+            barSelector: '#announcementBar',
+            closeBtnSelector: '#announcementClose',
+            headerSelector: '#mainHeader',
+            storageKey: 'test_announcement_dismissed',
+            announcementId: 'test-notice-2026',
+        });
+
+        const barEl = document.getElementById('announcementBar')!;
+        const progressTrack = barEl.querySelector<HTMLElement>('.announcement-bar__progress')!;
+        const progressFill = barEl.querySelector<HTMLElement>('.announcement-bar__progress-fill')!;
+        const track = barEl.querySelector<HTMLElement>('.announcement-bar__ticker-track')!;
+        const baseDurationSec = parseFloat(track.style.getPropertyValue('--ticker-duration'));
+
+        expect(progressFill).not.toBeNull();
+        expect(bar.getTickerProgress()).toBe(0);
+        expect(progressTrack.getAttribute('data-ticker-progress')).toBe('0');
+        expect(progressFill.style.transform).toBe('scaleX(0.0000)');
+
+        // Advance by half a rotation at 1x speed
+        const halfCycleMs = (baseDurationSec * 1000) / 2;
+        bar.advanceTickerProgress(halfCycleMs);
+        expect(bar.getTickerProgress()).toBeCloseTo(0.5, 3);
+        expect(progressTrack.getAttribute('data-ticker-progress')).toBe('50');
+        expect(barEl.style.getPropertyValue('--ticker-progress')).toBe('0.5000');
+        expect(progressFill.style.transform).toBe('scaleX(0.5000)');
+
+        // Slowing ticker speed to 0.5x makes the same time step advance half as much (+0.125 for quarter cycle)
+        bar.setTickerSpeed(0.5);
+        bar.advanceTickerProgress((baseDurationSec * 1000) / 4);
+        expect(bar.getTickerProgress()).toBeCloseTo(0.625, 3);
+        expect(progressTrack.getAttribute('data-ticker-progress')).toBe('63');
+
+        // Advancing past 100% wraps cleanly for continuous loop
+        bar.advanceTickerProgress(baseDurationSec * 1000);
+        expect(bar.getTickerProgress()).toBeCloseTo(0.125, 3);
+
+        // Updating headline resets reading progress back to 0
+        bar.updateMessage('New Term Notice:', 'Oct 1', 'Updated schedule');
+        expect(bar.getTickerProgress()).toBe(0);
+        expect(progressTrack.getAttribute('data-ticker-progress')).toBe('0');
+
+        bar.destroy();
+    });
+
+    it('pauses both the synced progress line and ticker rotation when hovering the progress bar', () => {
+        const cssPath = path.resolve(process.cwd(), 'src/css/features/announcement.css');
+        const cssContent = fs.readFileSync(cssPath, 'utf-8');
+        expect(cssContent).toContain('.announcement-bar.is-progress-paused .announcement-bar__ticker-track');
+        expect(cssContent).toContain('.announcement-bar.is-progress-paused .announcement-bar__progress-fill');
+        expect(cssContent).toContain('.announcement-bar__progress:hover .announcement-bar__progress-fill');
+
+        const bar = new AnnouncementBar({
+            barSelector: '#announcementBar',
+            closeBtnSelector: '#announcementClose',
+            headerSelector: '#mainHeader',
+            storageKey: 'test_announcement_dismissed',
+            announcementId: 'test-notice-2026',
+        });
+
+        const barEl = document.getElementById('announcementBar')!;
+        const progressTrack = barEl.querySelector<HTMLElement>('.announcement-bar__progress')!;
+        const track = barEl.querySelector<HTMLElement>('.announcement-bar__ticker-track')!;
+        const baseDurationSec = parseFloat(track.style.getPropertyValue('--ticker-duration'));
+
+        expect(bar.isProgressPaused()).toBe(false);
+        expect(barEl.classList.contains('is-progress-paused')).toBe(false);
+
+        bar.advanceTickerProgress((baseDurationSec * 1000) * 0.25);
+        const progressBeforeHover = bar.getTickerProgress();
+        expect(progressBeforeHover).toBeCloseTo(0.25, 3);
+
+        // Hovering over the progress bar pauses ticker & progress line simultaneously
+        progressTrack.dispatchEvent(new window.MouseEvent('mouseenter'));
+        expect(bar.isProgressPaused()).toBe(true);
+        expect(barEl.classList.contains('is-progress-paused')).toBe(true);
+        expect(progressTrack.getAttribute('data-paused')).toBe('true');
+
+        // Elapsed time does not advance progress while hovered
+        bar.advanceTickerProgress((baseDurationSec * 1000) * 0.25);
+        expect(bar.getTickerProgress()).toBeCloseTo(progressBeforeHover, 3);
+
+        // Leaving the progress bar resumes continuous progress
+        progressTrack.dispatchEvent(new window.MouseEvent('mouseleave'));
+        expect(bar.isProgressPaused()).toBe(false);
+        expect(barEl.classList.contains('is-progress-paused')).toBe(false);
+        expect(progressTrack.getAttribute('data-paused')).toBe('false');
+
+        bar.advanceTickerProgress((baseDurationSec * 1000) * 0.25);
+        expect(bar.getTickerProgress()).toBeCloseTo(0.5, 3);
+
+        bar.destroy();
+    });
+
+    it('toggles revealed controls on banner tap and dismisses reveal state on Escape before closing bar', () => {
+        const bar = new AnnouncementBar({
+            barSelector: '#announcementBar',
+            closeBtnSelector: '#announcementClose',
+            headerSelector: '#mainHeader',
+            storageKey: 'test_announcement_dismissed',
+            announcementId: 'test-notice-2026',
+        });
+
+        const barEl = document.getElementById('announcementBar')!;
+        const titleEl = document.querySelector<HTMLElement>('.announcement-bar__title')!;
+        const toggleBtn = document.getElementById('announcementToggleBtn')!;
+
+        expect(barEl.classList.contains('is-controls-revealed')).toBe(false);
+
+        titleEl.click();
+        expect(barEl.classList.contains('is-controls-revealed')).toBe(true);
+
+        // Escape hides revealed controls first without closing the announcement bar
+        barEl.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        expect(barEl.classList.contains('is-controls-revealed')).toBe(false);
+        expect(bar.isDismissed()).toBe(false);
+
+        // Clicking Read more / toggle expands and collapses without falsely toggling is-controls-revealed
+        toggleBtn.click();
+        expect(bar.isMessageExpanded()).toBe(true);
+        expect(barEl.classList.contains('is-expanded')).toBe(true);
+
+        bar.destroy();
+    });
+
     it('validates that .past-item-footer and GCE card footers are theme responsive across light and dark modes', () => {
         const announcementCssPath = path.resolve(process.cwd(), 'src/css/features/announcement.css');
         const announcementCss = fs.readFileSync(announcementCssPath, 'utf-8');

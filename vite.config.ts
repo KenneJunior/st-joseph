@@ -2,7 +2,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync } from 'fs';
 
 const rootDir = fileURLToPath(new URL('.', import.meta.url));
 
@@ -25,6 +25,38 @@ export default defineConfig(({ mode }) => {
     if (env.GEMINI_API_KEY && !isPlaceholderApiKey(env.GEMINI_API_KEY)) {
         process.env.GEMINI_API_KEY = env.GEMINI_API_KEY;
     }
+    if (env.FIREBASE_SERVICE_ACCOUNT_JSON && !isPlaceholderApiKey(env.FIREBASE_SERVICE_ACCOUNT_JSON)) {
+        process.env.FIREBASE_SERVICE_ACCOUNT_JSON = env.FIREBASE_SERVICE_ACCOUNT_JSON;
+    }
+
+    const readFirebaseEnv = (key: string): string | undefined => {
+        const val = env[key] || process.env[key];
+        return val && !isPlaceholderApiKey(val) ? val.trim() : undefined;
+    };
+
+    const firebaseSwApiKey = readFirebaseEnv('VITE_FIREBASE_API_KEY');
+    const firebaseSwProjectId = readFirebaseEnv('VITE_FIREBASE_PROJECT_ID');
+    const firebaseSwSenderId = readFirebaseEnv('VITE_FIREBASE_MESSAGING_SENDER_ID');
+    const firebaseSwAppId = readFirebaseEnv('VITE_FIREBASE_APP_ID');
+    const firebaseSwConfig =
+        firebaseSwApiKey && firebaseSwProjectId && firebaseSwSenderId && firebaseSwAppId
+            ? {
+                  apiKey: firebaseSwApiKey,
+                  authDomain: readFirebaseEnv('VITE_FIREBASE_AUTH_DOMAIN') || `${firebaseSwProjectId}.firebaseapp.com`,
+                  projectId: firebaseSwProjectId,
+                  storageBucket: readFirebaseEnv('VITE_FIREBASE_STORAGE_BUCKET') || `${firebaseSwProjectId}.firebasestorage.app`,
+                  messagingSenderId: firebaseSwSenderId,
+                  appId: firebaseSwAppId,
+                  ...(readFirebaseEnv('VITE_FIREBASE_MEASUREMENT_ID')
+                      ? { measurementId: readFirebaseEnv('VITE_FIREBASE_MEASUREMENT_ID') }
+                      : {}),
+              }
+            : null;
+
+    const renderFirebaseSwSource = (source: string): string => {
+        if (!firebaseSwConfig) return source;
+        return `self.__SJCCC_FIREBASE_CONFIG__ = ${JSON.stringify(firebaseSwConfig)};\n${source}`;
+    };
 
     return {
         test: {
@@ -46,11 +78,21 @@ export default defineConfig(({ mode }) => {
                 name: 'dev-sw-server',
                 configureServer(server) {
                     server.middlewares.use((req, res, next) => {
-                        if (req.url === '/sw.js') {
+                        const cleanPath = req.url?.split('?')[0];
+                        if (cleanPath === '/sw.js') {
                             const distSwPath = resolve(rootDir, 'dist/sw.js');
                             if (existsSync(distSwPath)) {
                                 res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
                                 res.end(readFileSync(distSwPath, 'utf-8'));
+                                return;
+                            }
+                        }
+                        if (cleanPath === '/firebase-messaging-sw.js') {
+                            const publicFcmSwPath = resolve(rootDir, 'public/firebase-messaging-sw.js');
+                            if (existsSync(publicFcmSwPath)) {
+                                res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+                                res.setHeader('Cache-Control', 'no-cache');
+                                res.end(renderFirebaseSwSource(readFileSync(publicFcmSwPath, 'utf-8')));
                                 return;
                             }
                         }
@@ -64,8 +106,27 @@ export default defineConfig(({ mode }) => {
                             });
                             return;
                         }
+                        if (req.url === '/api/fcm-topic' || req.url?.startsWith('/api/fcm-topic?')) {
+                            import('./api/fcm-topic.ts').then(({ default: handler }) => {
+                                handler(req, res);
+                            }).catch((err) => {
+                                res.statusCode = 500;
+                                res.setHeader('Content-Type', 'application/json');
+                                res.end(JSON.stringify({ ok: false, error: 'SERVER', message: String(err) }));
+                            });
+                            return;
+                        }
                         next();
                     });
+                },
+                closeBundle() {
+                    const distFcmSwPath = resolve(rootDir, 'dist/firebase-messaging-sw.js');
+                    if (firebaseSwConfig && existsSync(distFcmSwPath)) {
+                        const raw = readFileSync(distFcmSwPath, 'utf-8');
+                        if (!raw.includes('self.__SJCCC_FIREBASE_CONFIG__ =')) {
+                            writeFileSync(distFcmSwPath, renderFirebaseSwSource(raw), 'utf-8');
+                        }
+                    }
                 }
             }
         ],

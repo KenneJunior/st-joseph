@@ -99,10 +99,10 @@ export const DEFAULT_DOCK_GLASS_CONFIG: LiquidGlassAdapterConfig = {
     specularAlpha: 0.55,
     maxTilt: 0, // Keep fixed floating docks anchored without 3D edge skew
     magneticPull: 1, // Disable magnetic pull on floating docks to avoid motion drift
-    backdrop:{blur: 5, saturation: 1.25, brightness: 1.0},
+    backdrop: { blur: 3, saturation: 1.25, brightness: 1.0 },
     aberration: 0.02,
     enableOrb: false,
-    backdropBlur: 0, // Sharp optical refraction without blur so light bending is clearly visible
+    backdropBlur: 6, // Frosted liquid glass blur (6px) for bottom bar & floating twin dock
     rippleColor: 'rgba(201, 162, 41, 0.35)', // Catholic Gold brand accent
 };
 
@@ -213,9 +213,9 @@ export class LiquidGlassAdapter {
             enableMobileSupport: false, // Explicitly avoid continuous orientation listeners to save battery
             reducedMotion: reducedMotion,
             backdrop: {
-                blur: customConfig.backdropBlur ?? 5,
-                saturation: 1.25,
-                brightness: 1.0,
+                blur: customConfig.backdropBlur ?? customConfig.backdrop?.blur ?? 5,
+                saturation: customConfig.backdrop?.saturation ?? 1.25,
+                brightness: customConfig.backdrop?.brightness ?? 1.0,
                 reducedMotion: reducedMotion,
             },
         };

@@ -206,6 +206,67 @@ describe('SJCCC Header Progressive Blur System', () => {
             expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('');
         });
 
+        it('does not increment progressive blur variables while in Home (#heroSection/#about) and starts ramping upon entering #academics', () => {
+            const heroSection = dom.window.document.createElement('section');
+            heroSection.id = 'heroSection';
+            const aboutSection = dom.window.document.createElement('section');
+            aboutSection.id = 'about';
+            const academicsSection = dom.window.document.createElement('section');
+            academicsSection.id = 'academics';
+
+            Object.defineProperty(headerEl, 'offsetHeight', { value: 80, configurable: true });
+            Object.defineProperty(academicsSection, 'offsetTop', { value: 4880, configurable: true });
+
+            dom.window.document.body.appendChild(heroSection);
+            dom.window.document.body.appendChild(aboutSection);
+            dom.window.document.body.appendChild(academicsSection);
+
+            setInnerWidth(1200);
+            setScrollY(0);
+            headerScroll = new HeaderScroll(headerEl, bottomBarEl);
+
+            // At top of Home (0px): no blur progress, no inline override
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('');
+
+            // Scroll deep through Hero & About (still before #academics threshold: 4880 - 80 = 4800px)
+            setScrollY(1200);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.classList.contains('scrolled')).toBe(true);
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('3px');
+
+            // At exact entry threshold of #academics (4800px): still at 0 progress / 3px base blur
+            setScrollY(4800);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('3px');
+
+            // 75px into #academics (4875px): halfway along 150px ramp -> 0.50 progress, 6px blur
+            setScrollY(4875);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('0.50');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('6px');
+
+            // 150px+ into #academics (4950px): full ramp -> 1.00 progress, 8px blur
+            setScrollY(4950);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('1.00');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('8px');
+
+            // Scroll back up into Home (2000px): resets progressive blur back to 3px base and clears progress
+            setScrollY(2000);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('3px');
+
+            // Scroll back to 0px: cleans up inline styles completely
+            setScrollY(0);
+            dom.window.dispatchEvent(new dom.window.Event('scroll'));
+            expect(headerEl.style.getPropertyValue('--header-blur-progress')).toBe('');
+            expect(headerEl.style.getPropertyValue('--blur-intensity')).toBe('');
+        });
+
         it('cleans up event listeners and timers upon destroy()', () => {
             headerScroll = new HeaderScroll(headerEl, bottomBarEl);
             expect(() => headerScroll.destroy()).not.toThrow();

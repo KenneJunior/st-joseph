@@ -40,6 +40,10 @@ export const STORAGE_KEYS = {
     PERFORMANCE_PROFILE: 'sjccc-performance-profile',
     /** LocalStorage key for remembered enquiry form name & email */
     ENQUIRY_SAVED_DETAILS: 'sjccc-enquiry-saved-details',
+    /** LocalStorage key for browser Firebase Cloud Messaging (FCM) Web Push token */
+    FCM_WEB_TOKEN: 'sjccc-fcm-web-token',
+    /** LocalStorage key for subscribed FCM push topics (e.g. 'school-announcements') */
+    FCM_SUBSCRIBED_TOPICS: 'sjccc-fcm-subscribed-topics',
 } as const;
 
 export type StorageKey = typeof STORAGE_KEYS[keyof typeof STORAGE_KEYS];

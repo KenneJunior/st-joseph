@@ -165,6 +165,7 @@ function classifyRequest(request: Request, url: URL): RequestClassification {
 
     // 3. Sensitive / Well-Known / External dynamic APIs that must NEVER be cached
     if (
+        pathname === '/firebase-messaging-sw.js' ||
         pathname.startsWith('/.well-known/') ||
         pathname.startsWith('/api/') ||
         pathname.startsWith('/auth/') ||
@@ -486,8 +487,19 @@ self.addEventListener('push', (event: PushEvent) => {
         icon?: string;
         badge?: string;
         tag?: string;
-        data?: Record<string, unknown>;
         milestoneId?: string;
+        notification?: {
+            title?: string;
+            body?: string;
+            icon?: string;
+            badge?: string;
+            tag?: string;
+            click_action?: string;
+        };
+        fcmOptions?: {
+            link?: string;
+        };
+        data?: Record<string, unknown>;
     } = {};
 
     if (event.data) {
@@ -498,12 +510,36 @@ self.addEventListener('push', (event: PushEvent) => {
         }
     }
 
-    const title = payload.title || 'SJCCC Academic Milestone Reminder';
-    const body = payload.body || 'Upcoming school date or academic milestone in 24 hours.';
-    const icon = payload.icon || '/assets/icons/Apple/manifest-icon-192.maskable.png';
-    const badge = payload.badge || '/assets/icons/96X96.svg';
-    const tag = payload.tag || (payload.milestoneId ? `sjccc-milestone-${payload.milestoneId}` : 'sjccc-milestone-reminder');
-    const url = (payload.data?.url as string) || (payload.milestoneId ? '/#schoolDatesSection' : '/');
+    const milestoneId =
+        payload.milestoneId ||
+        (typeof payload.data?.milestoneId === 'string' ? payload.data.milestoneId : undefined);
+    const title =
+        payload.notification?.title ||
+        payload.title ||
+        (typeof payload.data?.title === 'string' ? payload.data.title : undefined) ||
+        'SJCCC Academic Milestone Reminder';
+    const body =
+        payload.notification?.body ||
+        payload.body ||
+        (typeof payload.data?.body === 'string' ? payload.data.body : undefined) ||
+        'Upcoming school date or academic milestone in 24 hours.';
+    const icon =
+        payload.notification?.icon ||
+        payload.icon ||
+        '/assets/icons/Apple/manifest-icon-192.maskable.png';
+    const badge =
+        payload.notification?.badge ||
+        payload.badge ||
+        '/assets/icons/96X96.svg';
+    const tag =
+        payload.notification?.tag ||
+        payload.tag ||
+        (milestoneId ? `sjccc-milestone-${milestoneId}` : 'sjccc-milestone-reminder');
+    const url =
+        (typeof payload.data?.url === 'string' ? payload.data.url : undefined) ||
+        payload.fcmOptions?.link ||
+        payload.notification?.click_action ||
+        (milestoneId ? '/#schoolDatesSection' : '/');
 
     const options: ExtendedNotificationOptions = {
         body,
@@ -512,7 +548,7 @@ self.addEventListener('push', (event: PushEvent) => {
         tag,
         data: {
             url,
-            milestoneId: payload.milestoneId,
+            milestoneId,
             ...(payload.data || {}),
         },
         actions: [

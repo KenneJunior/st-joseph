@@ -1,81 +1,311 @@
 /* ==========================================================================
-   SJCCC PROSPECTUS — TABLES (High-Density Structured Data)
+   SJCCC PROSPECTUS — FEE TABLES, CYCLE SWITCHER & FEE ESTIMATOR
    ========================================================================== */
 
-.table-responsive {
-    width: 100%;
+/* 1. Responsive Table Wrapper & Fee Schedule Table */
+.tw {
     overflow-x: auto;
-    border-radius: var(--radius-md, 10px);
-    border: 1px solid var(--border-soft);
     -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--alt);
 }
 
-.data-table {
+.dt {
     width: 100%;
     border-collapse: collapse;
-    text-align: left;
-    font-size: var(--text-doc-small, clamp(0.70rem, 0.66rem + 0.3vw, 0.86rem));
-    min-width: 0;
+    font-size: 14px;
 }
 
-.data-table caption {
+.dt caption {
+    padding: 11px 14px;
     text-align: left;
-    font-size: clamp(0.76rem, 0.72rem + 0.3vw, 0.88rem);
-    color: var(--royal-blue);
-    margin-bottom: clamp(0.35rem, 0.8vw, 0.6rem);
     font-weight: 700;
+    color: var(--ink);
+    background: rgba(128, 150, 180, .08);
+    border-bottom: 1px solid var(--border);
 }
 
-body.dark-mode .data-table caption {
-    color: var(--gold-light);
+.dt th,
+.dt td {
+    padding: 10px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
 }
 
-.data-table th {
-    background: var(--deep-blue);
-    color: var(--text-light);
-    padding: clamp(0.32rem, 0.8vw, 0.52rem) clamp(0.45rem, 1vw, 0.85rem);
-    font-weight: 600;
-    font-size: clamp(0.70rem, 0.66rem + 0.3vw, 0.86rem);
-    letter-spacing: clamp(0.2px, 0.05vw, 0.3px);
-    line-height: clamp(1.22, 1.25 + 0.1vw, 1.35);
+.dt thead th {
+    font-size: 12px;
+    letter-spacing: .04em;
+    color: var(--muted);
 }
 
-.data-table td {
-    padding: clamp(0.30rem, 0.7vw, 0.42rem) clamp(0.45rem, 1vw, 0.85rem);
-    border-bottom: 1px solid var(--border-card);
-    color: var(--text-main);
-    line-height: clamp(1.24, 1.26 + 0.15vw, 1.35);
+.dt tbody tr {
+    transition: background .25s, opacity .45s;
 }
 
-.data-table th:first-child,
-.data-table td:first-child {
-    white-space: normal;
-    word-break: break-word;
+.dt tbody tr:hover {
+    background: var(--gold-soft);
 }
 
-.data-table th:last-child,
-.data-table td:last-child {
-    white-space: nowrap;
+/* Proportional Fee Ratio Bars Driven by Inline --w Percentage */
+.dt td:first-child {
+    background: linear-gradient(90deg, var(--gold), rgba(212, 175, 55, .1)) no-repeat left bottom/var(--w) 3px;
+    transition: background-size 1.5s var(--ease) .4s;
+}
+
+.js .dt td:first-child {
+    background-size: 0 3px;
+}
+
+.js .reveal.in .dt td:first-child {
+    background-size: var(--w) 3px;
+}
+
+.dt .r {
     text-align: right;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
-.data-table tfoot th {
-    background: var(--sj-navy-950, #020c1a);
-    color: var(--text-light);
-    padding: clamp(0.38rem, 0.9vw, 0.55rem) clamp(0.45rem, 1vw, 0.85rem);
-    font-size: clamp(0.72rem, 0.68rem + 0.3vw, 0.88rem);
-    border-top: 2px solid var(--gold);
+.dt tfoot th {
+    border: 0;
+    color: var(--text-light, #ffffff);
+    font-size: 15px;
+    background: var(--navy-deep);
 }
 
-.data-table tr:nth-child(even) td {
-    background: var(--bg-table-stripe);
+.dt tfoot .r {
+    color: var(--gold);
 }
 
-.data-table tr {
-    transition: background 0.2s ease;
+.dt tbody tr.on {
+    background: var(--gold-soft);
 }
 
-.data-table tr:hover td {
-    background: rgba(201, 162, 41, 0.12);
+.dt tbody tr.on td:first-child {
+    box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.dt tbody tr.dim {
+    opacity: .45;
+}
+
+.dt tfoot tr {
+    transition: opacity .45s;
+}
+
+.dt tfoot tr:not(.sel) {
+    opacity: .6;
+}
+
+.dt tfoot tr.sel th:first-child {
+    box-shadow: inset 4px 0 0 var(--gold);
+}
+
+.note {
+    margin-top: 10px;
+    font-size: 13.5px;
+}
+
+/* 2. Segmented Cycle Switcher (1st Cycle / 2nd Cycle) */
+.seg {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 4px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+}
+
+.seg label {
+    position: relative;
+    z-index: 1;
+    display: block;
+    cursor: pointer;
+    text-align: center;
+}
+
+.seg input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.seg span {
+    display: block;
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--muted);
+    transition: color .35s;
+}
+
+.seg input:checked + span {
+    color: var(--navy-deep);
+}
+
+.seg label:has(input:focus-visible) {
+    outline: 3px solid var(--gold);
+    outline-offset: 2px;
+    border-radius: 10px;
+}
+
+.seg i {
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    left: 4px;
+    width: calc(50% - 4px);
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--sj-gold-300, #f3d567), #c4961a);
+    box-shadow: 0 6px 16px rgba(196, 150, 26, .35);
+    transition: transform .6s var(--ease);
+}
+
+.seg:has(input[value="2"]:checked) i {
+    transform: translateX(100%);
+}
+
+/* 3. Interactive Total Fee Estimator Widget */
+.est {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+}
+
+.est .sh {
+    margin-bottom: 2px;
+}
+
+.est__lead {
+    margin: 0;
+}
+
+.opts {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0 14px;
+}
+
+.opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 50px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: translate .4s var(--ease), border-color .3s, background-color .3s;
+}
+
+.opt:hover {
+    translate: 0 -2px;
+    border-color: rgba(212, 175, 55, .6);
+}
+
+.opt:has(input:checked) {
+    border-color: var(--gold);
+    background: var(--gold-soft);
+}
+
+.opt:has(input:focus-visible) {
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
+}
+
+.opt input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.bx {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    border: 2px solid var(--muted);
+    transition: background-color .3s, border-color .3s, transform .4s var(--ease);
+}
+
+.bx::after {
+    content: "";
+    width: 10px;
+    height: 5px;
+    margin-top: -2px;
+    border-left: 2.5px solid var(--navy-deep);
+    border-bottom: 2.5px solid var(--navy-deep);
+    transform: rotate(-45deg) scale(0);
+    transition: transform .4s var(--ease);
+}
+
+.opt input:checked ~ .bx {
+    background: var(--gold);
+    border-color: var(--gold);
+    transform: scale(1.1);
+}
+
+.opt input:checked ~ .bx::after {
+    transform: rotate(-45deg) scale(1);
+}
+
+.opt em {
+    flex: none;
+    margin-left: auto;
+    padding-left: 8px;
+    font-style: normal;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.sum {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--border);
+}
+
+.sum span {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.sum b {
+    display: inline-block;
+    font: 700 clamp(28px, 6vw, 38px)/1.1 var(--serif);
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }

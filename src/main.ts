@@ -10,6 +10,7 @@ import './css/main.css';
 import './css/scrollEffect.css';
 
 import { initServiceWorker } from './services/serviceWorker.ts';
+import { initFirebaseWebMessaging } from './services/firebaseMessaging.ts';
 import { initHomePage } from './pages/home/home.ts';
 import { motionSuspension } from './core/physics/MotionSuspension.ts';
 import { performanceManager } from './core/performance/PerformanceManager.ts';
@@ -150,6 +151,7 @@ const boot = () => {
     initHeroViewportObserver();
     initNewsCardExpansionHandler();
     new AiAssistantWidget().init();
+    void initFirebaseWebMessaging();
     log.info(`SJCCC Digital Campus initialized [Perf: ${performanceManager.getProfile().toUpperCase()}]`);
 };
 

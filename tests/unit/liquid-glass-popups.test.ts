@@ -78,7 +78,8 @@ describe('LiquidGlassAdapter — Dynamic Popups & Notifications Integration', ()
         expect(DEFAULT_DOCK_GLASS_CONFIG.glassThickness).toBe(65);
         expect(DEFAULT_DOCK_GLASS_CONFIG.bezelWidth).toBe(16);
         expect(DEFAULT_DOCK_GLASS_CONFIG.maxTilt).toBe(0);
-        expect(DEFAULT_DOCK_GLASS_CONFIG.backdropBlur).toBe(0);
+        expect(DEFAULT_DOCK_GLASS_CONFIG.backdropBlur).toBe(6);
+        expect(DEFAULT_DOCK_GLASS_CONFIG.backdrop?.blur).toBe(6);
         expect(DEFAULT_DOCK_GLASS_CONFIG.rippleColor).toContain('201, 162, 41');
     });
 

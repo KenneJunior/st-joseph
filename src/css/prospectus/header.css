@@ -1,427 +1,254 @@
 /* ==========================================================================
-   SJCCC PROSPECTUS — STICKY HEADER & NAVIGATION
+   SJCCC PROSPECTUS — STICKY GLASS HEADER & DESKTOP NAVIGATION
    ========================================================================== */
 
 #mainHeader {
-    background: rgba(7, 24, 46, 0.90);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    color: var(--text-light);
-    padding: calc(0.6rem + var(--safe-area-top, env(safe-area-inset-top, 0px)))
-             max(1.8rem, env(safe-area-inset-right, 0px))
-             0.6rem
-             max(1.8rem, env(safe-area-inset-left, 0px));
-    position: fixed;
+    position: sticky;
     top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    z-index: 1000;
-    border-bottom: 1px solid rgba(201, 162, 41, 0.45);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-    transition: var(--transition-smooth);
+    z-index: var(--z-header, 50);
+    color: var(--text-light, #ffffff);
+    background: rgba(8, 22, 41, .94);
+    border-bottom: 1px solid rgba(212, 175, 55, .5);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    transition: background-color .4s, box-shadow .4s;
     box-sizing: border-box;
 }
 
+/* Preserve top notch safe-area margin clearance while adapting to native Android --sjccc-safe-top */
+header#mainHeader {
+    margin-top: env(safe-area-inset-top, 0px);
+    padding-top: max(0px, calc(var(--sjccc-safe-top, 0px) - env(safe-area-inset-top, 0px)));
+}
+
+#mainHeader.scrolled {
+    background: rgba(8, 22, 41, .95);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+}
+
+/* Guard against homepage-oriented balanced/lite header rules in performance-mode.css */
+html.prospectus-page[data-performance-mode="balanced"] #mainHeader,
+html.prospectus-page.perf-mode-balanced #mainHeader {
+    background: rgba(8, 22, 41, .94) !important;
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+}
+
+html.prospectus-page[data-performance-mode="lite"] #navMenu,
+html.prospectus-page.lite-mode #navMenu,
+html.prospectus-page.perf-mode-lite #navMenu {
+    border-left: 0 !important;
+    transition: opacity .15s !important;
+}
+
 .header-inner {
-    max-width: var(--doc-visual-width, 1280px);
+    position: relative;
+    max-width: var(--doc-visual-width, 1240px);
     margin: 0 auto;
+    padding: 12px 16px;
     display: flex;
-    justify-content: space-between;
     align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: padding .5s var(--ease);
+}
+
+.scrolled .header-inner {
+    padding-block: 6px;
 }
 
 .logo-container {
     display: flex;
     align-items: center;
-    gap: 0.9rem;
-    cursor: pointer;
+    gap: 10px;
     text-decoration: none;
     color: inherit;
-}
-
-.logo-container:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 4px;
-    border-radius: 8px;
+    min-width: 0;
+    flex: 1;
 }
 
 .logo-icon {
-    background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
-    color: var(--deep-blue);
-    font-weight: 800;
-    padding: 0.35rem 0.65rem;
-    border-radius: 9px;
-    font-size: 1.15rem;
-    box-shadow: 0 3px 10px rgba(201, 162, 41, 0.35);
+    flex: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(145deg, var(--sj-gold-300, #f3d567), var(--sj-gold-600, #b88c18));
+    color: var(--navy-deep);
+    font: 700 11px var(--serif);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .3);
+    transition: transform .6s var(--ease);
+}
+
+.logo-container:hover .logo-icon {
+    transform: rotate(-8deg) scale(1.1);
 }
 
 .logo-text {
     display: flex;
     flex-direction: column;
-    font-size: 1.1rem;
+    min-width: 0;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: -0.2px;
+    line-height: 1.25;
 }
 
 .logo-text small {
-    font-size: 0.72rem;
-    opacity: 0.85;
-    font-weight: 400;
-    letter-spacing: 0.2px;
+    font-size: 11.5px;
+    font-weight: 500;
+    opacity: .8;
 }
 
 .logo-motto {
-    font-size: 0.68rem;
-    font-style: italic;
-    color: var(--gold-light);
-    font-family: var(--font-serif);
-}
-
-#navMenu {
-    display: flex;
-    align-items: center;
-    gap: 1.5rem;
-}
-
-.nav-link {
-    color: var(--text-light);
-    text-decoration: none;
-    font-weight: 500;
-    font-size: 0.92rem;
-    position: relative;
-    padding: 0.35rem 0.85rem;
-    border-radius: 9999px;
-    border: 1px solid transparent;
-    transition: color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-                box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    display: inline-flex;
-    align-items: center;
-}
-
-.nav-link::after {
-    content: '';
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 0;
-    height: 2px;
-    background: var(--gold-light);
-    border-radius: 2px;
-    transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.nav-link:hover {
-    color: #ffffff;
-    background: rgba(201, 162, 41, 0.18);
-    border-color: rgba(201, 162, 41, 0.5);
-    transform: translateY(-2px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25), 0 0 10px rgba(201, 162, 41, 0.25);
-}
-
-.nav-link:hover::after {
-    width: 60%;
-}
-
-.nav-link.active,
-.nav-link[aria-current="location"],
-.nav-link[aria-current="page"] {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, rgba(201, 162, 41, 0.42) 0%, rgba(140, 106, 33, 0.52) 100%) !important;
-    border: 1px solid rgba(243, 215, 121, 0.85) !important;
-    font-weight: 700;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35), 0 0 12px rgba(201, 162, 41, 0.35) !important;
-    opacity: 1 !important;
-}
-
-.nav-link.active::after,
-.nav-link[aria-current="location"]::after,
-.nav-link[aria-current="page"]::after {
-    width: 70%;
-    background: var(--gold-light, #f0c975);
-    box-shadow: 0 0 6px rgba(240, 201, 117, 0.9);
-}
-
-.nav-link:active {
-    transform: translateY(0) scale(0.96);
-    background: rgba(201, 162, 41, 0.35) !important;
-    color: #ffffff !important;
-    border-color: rgba(243, 215, 121, 0.9) !important;
-    opacity: 1 !important;
-}
-
-/* Light mode desktop navigation */
-html:not(.dark-mode) #mainHeader .nav-link,
-body:not(.dark-mode) #mainHeader .nav-link {
-    color: #07182e;
-    background: rgba(255, 255, 255, 0.85);
-    border-color: rgba(7, 24, 46, 0.12);
-}
-
-html:not(.dark-mode) #mainHeader .nav-link:hover,
-body:not(.dark-mode) #mainHeader .nav-link:hover {
-    color: #020c1a;
-    background: rgba(201, 162, 41, 0.22);
-    border-color: var(--gold, #c9a229);
-}
-
-html:not(.dark-mode) #mainHeader .nav-link.active,
-body:not(.dark-mode) #mainHeader .nav-link.active,
-html:not(.dark-mode) #mainHeader .nav-link[aria-current],
-body:not(.dark-mode) #mainHeader .nav-link[aria-current] {
-    color: #ffffff !important;
-    background: linear-gradient(135deg, #07182e 0%, #0d2b52 100%) !important;
-    border-color: var(--gold, #c9a229) !important;
-    font-weight: 700;
-    opacity: 1 !important;
-}
-
-.nav-cta {
-    background: transparent;
-    border: 1px solid var(--gold);
+    font-size: 10.5px;
+    font-weight: 400;
     color: var(--gold);
-    padding: 0.5rem 0.8rem;
-    border-radius: 50%;
-    cursor: pointer;
-    transition: var(--transition-bounce);
-    display: flex;
-    align-items: center;
-}
-
-.nav-cta:hover {
-    background: var(--gold);
-    color: var(--deep-blue);
-    transform: rotate(15deg);
-    box-shadow: 0 0 20px rgba(201, 162, 41, 0.5);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .header-actions {
     display: flex;
-    align-items: center;
-    gap: 0.75rem;
+    gap: 8px;
+    flex: none;
 }
 
-.header-theme-toggle {
+.header-theme-toggle,
+.menu-toggle {
+    position: relative;
     width: 44px;
     height: 44px;
-    border-radius: 50%;
-    background: rgba(201, 162, 41, 0.15);
-    border: 1px solid rgba(201, 162, 41, 0.4);
-    color: var(--gold);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    border: 1px solid rgba(212, 175, 55, .45);
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
+    font-size: 17px;
     cursor: pointer;
-    transition: var(--transition-bounce);
-    padding: 0;
+    transition: background .3s, border-color .3s, transform .3s var(--ease);
 }
 
-.header-theme-toggle:hover {
-    background: var(--gold);
-    color: var(--deep-blue);
-    transform: rotate(15deg);
-    box-shadow: 0 0 20px rgba(201, 162, 41, 0.5);
+.header-theme-toggle:hover,
+.menu-toggle:hover {
+    background: rgba(212, 175, 55, .22);
+    border-color: var(--gold);
 }
 
-.header-theme-toggle:focus-visible {
-    outline: 2px solid var(--gold);
-    outline-offset: 3px;
+.header-theme-toggle:active,
+.menu-toggle:active {
+    transform: scale(.9);
 }
 
 .toggle-sun,
 .toggle-moon {
-    font-size: 1.2rem;
+    position: absolute;
+    transition: transform .6s var(--ease), opacity .4s;
 }
 
-body:not(.dark-mode) .toggle-sun { display: block; }
-body:not(.dark-mode) .toggle-moon { display: none; }
-body.dark-mode .toggle-sun { display: none; }
-body.dark-mode .toggle-moon { display: block; }
-
-.menu-toggle {
-    display: none;
-    background: none;
-    border: none;
-    color: var(--text-light);
-    font-size: 1.8rem;
-    cursor: pointer;
-    transition: var(--transition-smooth);
+.toggle-sun {
+    opacity: 0;
+    transform: rotate(-90deg) scale(.3);
 }
 
-@media (max-width: 1024px) {
+html.dark-mode .toggle-sun,
+body.dark-mode .toggle-sun,
+html[data-theme=dark] .toggle-sun {
+    opacity: 1;
+    transform: none;
+}
+
+html.dark-mode .toggle-moon,
+body.dark-mode .toggle-moon,
+html[data-theme=dark] .toggle-moon {
+    opacity: 0;
+    transform: rotate(90deg) scale(.3);
+}
+
+/* CSS 3-Line Hamburger to X Morphing Icon */
+.menu-toggle i {
+    position: absolute;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: #fff;
+    transition: transform .45s var(--ease), opacity .3s;
+}
+
+.menu-toggle i:nth-child(1) {
+    transform: translateY(-6px);
+}
+
+.menu-toggle i:nth-child(3) {
+    transform: translateY(6px);
+}
+
+.menu-toggle[aria-expanded=true] i:nth-child(1) {
+    transform: rotate(45deg);
+}
+
+.menu-toggle[aria-expanded=true] i:nth-child(2) {
+    opacity: 0;
+}
+
+.menu-toggle[aria-expanded=true] i:nth-child(3) {
+    transform: rotate(-45deg);
+}
+
+/* Desktop Navigation Inline Bar */
+@media (min-width: 960px) {
     .menu-toggle {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 44px;
-        min-height: 44px;
+        display: none;
     }
 
-    /* ─── Prospectus Academic Table of Contents Dropdown ─── */
-    #navMenu {
-        position: absolute;
-        top: 100%;
-        left: 0;
-        right: 0;
-        width: 100%;
-        max-width: 100%;
-        overflow: hidden;
-        overflow-x: hidden;
-        overflow-y: hidden;
-        scrollbar-width: none;
-        -ms-overflow-style: none;
-        background: linear-gradient(180deg, rgba(7, 24, 46, 0.88) 0%, rgba(5, 17, 34, 0.92) 100%);
-        backdrop-filter: blur(14px) saturate(180%);
-        -webkit-backdrop-filter: blur(14px) saturate(180%);
-        flex-direction: column;
-        padding: 0.65rem 1rem 1rem;
-        gap: 0.25rem;
-        border-bottom: 2px solid var(--gold);
-        border-left: none;
-        border-right: none;
-        border-top: 1px solid rgba(201, 162, 41, 0.25);
-        z-index: 1000;
-        box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.55),
-                    0 6px 16px -2px rgba(2, 12, 26, 0.4),
-                    inset 0 1px 0 rgba(255, 255, 255, 0.08);
-        opacity: 0;
-        transform: translateY(-6px) scale(0.995);
-        pointer-events: none;
-        visibility: hidden;
-        transition: opacity 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-                    transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
-                    visibility 0.24s;
+    .logo-motto {
+        display: none;
     }
 
-    #navMenu.active {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        pointer-events: auto;
-        visibility: visible;
-    }
-
-    /* Subtle academic section header label at top of navigation */
-    #navMenu::after {
-        content: 'PROSPECTUS DIRECTORY';
-        order: -1;
-        display: block;
-        font-family: var(--font-sans);
-        font-size: 0.65rem;
-        font-weight: 700;
-        letter-spacing: 1.5px;
-        color: var(--gold);
-        padding: 0.35rem 0.85rem 0.5rem;
-        margin-bottom: 0.2rem;
-        border-bottom: 1px solid rgba(201, 162, 41, 0.15);
-        opacity: 0.88;
-    }
-
-    /* Backdrop scrim de-emphasizes background page and prevents accidental clicks */
-    #navMenu.active::before {
-        content: '';
-        position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100vh;
-        height: 100dvh;
-        background: rgba(3, 10, 20, 0.48);
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-        z-index: -1;
-        pointer-events: auto;
-    }
-
-    /* Academic Nav Link Items */
-    #navMenu .nav-link {
-        min-height: 42px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0.6rem 0.95rem;
-        border-radius: 8px;
-        font-family: var(--font-sans);
-        font-size: 0.92rem;
-        font-weight: 500;
-        letter-spacing: 0.15px;
-        color: rgba(255, 255, 255, 0.90);
-        background: transparent;
-        border: 1px solid transparent;
-        border-left: 2px solid transparent;
-        position: relative;
-        transition: background-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                    border-color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                    color 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                    transform 0.18s cubic-bezier(0.4, 0, 0.2, 1),
-                    padding-left 0.18s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    /* Subtle academic index indicator caret on right */
-    #navMenu .nav-link::after {
-        content: '›';
-        font-size: 1.15rem;
-        font-weight: 400;
-        line-height: 1;
-        color: rgba(201, 162, 41, 0.45);
+    #navMenu,
+    html.prospectus-page #navMenu {
         position: static;
-        width: auto;
-        height: auto;
-        background: none;
-        transition: transform 0.18s ease, color 0.18s ease;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0;
+        padding: 0;
+        background: none !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        clip-path: none;
+        opacity: 1;
+        pointer-events: auto;
     }
 
-    /* Hover & Active Feedback */
-    #navMenu .nav-link:hover {
-        background: rgba(201, 162, 41, 0.16);
-        border-color: rgba(201, 162, 41, 0.45);
-        border-left-color: var(--gold);
-        color: #ffffff;
-        padding-left: 1.15rem;
-        transform: translateX(4px);
+    .nav-link,
+    html.prospectus-page #navMenu a {
+        opacity: 1;
+        transform: none;
+        padding: 8px 9px;
+        font-size: 13px;
+        background: none !important;
+        border: 0 !important;
     }
 
-    #navMenu .nav-link:hover::after {
-        color: var(--gold-light);
-        transform: translateX(3px);
+    .nav-link::after {
+        content: "";
+        position: absolute;
+        left: 9px;
+        right: 9px;
+        bottom: 3px;
+        height: 2px;
+        border-radius: 2px;
+        background: var(--gold);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        transition: transform .5s var(--ease);
     }
 
-    /* Active Section Highlighting — Never Transparent */
-    #navMenu .nav-link.active,
-    #navMenu .nav-link[aria-current="location"],
-    #navMenu .nav-link[aria-current="page"] {
-        background: rgba(201, 162, 41, 0.28) !important;
-        border-color: rgba(201, 162, 41, 0.60) !important;
-        border-left-color: var(--gold-light) !important;
-        border-left-width: 4px !important;
-        color: var(--gold-light) !important;
-        font-weight: 700;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-        padding-left: 1.15rem;
-        opacity: 1 !important;
-    }
-
-    #navMenu .nav-link:active {
-        background: rgba(201, 162, 41, 0.35) !important;
-        color: #ffffff !important;
-        opacity: 1 !important;
-        transform: translateX(2px) scale(0.98);
-    }
-
-    #navMenu .nav-link.active::after,
-    #navMenu .nav-link[aria-current="location"]::after,
-    #navMenu .nav-link[aria-current="page"]::after {
-        color: var(--gold-light);
-        font-weight: 700;
-    }
-
-    #navMenu .nav-link:focus-visible {
-        outline: 2px solid var(--gold);
-        outline-offset: 1px;
-        background: rgba(201, 162, 41, 0.18);
-        color: #ffffff;
+    .nav-link:hover::after,
+    .nav-link.active::after {
+        transform: scaleX(1);
     }
 }
-

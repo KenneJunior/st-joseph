@@ -24,7 +24,13 @@ import { CalendarActionSheet } from './CalendarActionSheet.ts';
 import {
     detectPlatform,
     getNotificationPermissionGuidance,
+    isNativeAppShell,
 } from '../../core/platform/platformDetection.ts';
+import {
+    getStoredFcmWebToken,
+    isFirebaseWebPushConfigured,
+    requestFirebasePushToken,
+} from '../../services/firebaseMessaging.ts';
 import { MobileNavigation } from '../../ui/navigation/MobileNavigation.ts';
 import { DockGlider } from '../../ui/navigation/DockGlider.ts';
 
@@ -48,6 +54,7 @@ export class MyRemindersController {
     private selectedCategoryFilter: 'all' | ReminderCategory = 'all';
     private showCustomForm: boolean = false;
     private lastRenderedRemindersHash: string = '';
+    private hasAttemptedAutoFcmSync: boolean = false;
 
     private constructor() {
         this.init();
@@ -157,6 +164,12 @@ export class MyRemindersController {
             }
         });
 
+        window.addEventListener('sjccc-fcm-token', () => {
+            if (this.isOpen) {
+                this.renderModalContent();
+            }
+        });
+
         // Keep modal data-theme synchronized instantaneously on theme change
         window.addEventListener('themechange', (e: Event) => {
             const customEvent = e as CustomEvent<{ theme: string; isDark: boolean }>;
@@ -171,7 +184,13 @@ export class MyRemindersController {
 
         // Listen for storage events from other tabs
         window.addEventListener('storage', (e) => {
-            if (e.key === 'sjccc-milestone-reminders' || e.key === 'sjccc-milestone-chime') {
+            if (
+                e.key === 'sjccc-milestone-reminders' ||
+                e.key === 'sjccc-milestone-chime' ||
+                e.key === 'sjccc-fcm-web-token' ||
+                e.key === 'sjccc-notifications-muted' ||
+                e.key === 'sjccc-milestone-push-enabled'
+            ) {
                 this.updateBadges();
                 if (this.isOpen) {
                     this.renderModalContent();
@@ -255,6 +274,7 @@ export class MyRemindersController {
         const modal = this.ensureModalElement();
         this.lastFocusedEl = (document.activeElement as HTMLElement) || null;
         this.isOpen = true;
+        this.hasAttemptedAutoFcmSync = false;
 
         this.topNavBtn?.setAttribute('aria-expanded', 'true');
         this.bottomNavBtn?.setAttribute('aria-expanded', 'true');
@@ -333,6 +353,90 @@ export class MyRemindersController {
     }
 
     /**
+     * Resolves the current Firebase Cloud Messaging subscription state for UI display.
+     */
+    private getFcmSubscriptionStatus(
+        permStatus: NotificationPermission | 'unsupported',
+        isPushEnabled: boolean,
+        isMuted: boolean
+    ): {
+        state: 'connected' | 'denied' | 'muted' | 'pending' | 'unsupported';
+        label: string;
+        meta: string;
+        icon: string;
+    } {
+        if (permStatus === 'denied') {
+            return {
+                state: 'denied',
+                label: 'Permission Denied',
+                meta: 'Browser permission blocked — push alerts cannot be received',
+                icon: 'bi-x-circle-fill',
+            };
+        }
+
+        if (permStatus === 'unsupported') {
+            return {
+                state: 'unsupported',
+                label: 'Unsupported',
+                meta: 'Push notifications unavailable in this browser',
+                icon: 'bi-dash-circle-fill',
+            };
+        }
+
+        const fcmToken = getStoredFcmWebToken();
+        const isNative = isNativeAppShell();
+        const isConfigured = isFirebaseWebPushConfigured();
+
+        if (permStatus === 'granted' && (isMuted || !isPushEnabled)) {
+            return {
+                state: 'muted',
+                label: fcmToken ? 'Paused (Muted)' : 'Paused',
+                meta: 'Alerts paused locally without revoking FCM registration',
+                icon: 'bi-pause-circle-fill',
+            };
+        }
+
+        if (permStatus === 'granted') {
+            if (fcmToken || isNative) {
+                return {
+                    state: 'connected',
+                    label: 'Connected',
+                    meta: isNative ? 'Native FCM channel active' : 'FCM token active · Service Worker ready',
+                    icon: 'bi-check-circle-fill',
+                };
+            }
+
+            if (!isConfigured) {
+                return {
+                    state: 'pending',
+                    label: 'Local Alerts Only',
+                    meta: 'Browser notifications enabled (FCM Web Push keys not set)',
+                    icon: 'bi-bell-fill',
+                };
+            }
+
+            if (!this.hasAttemptedAutoFcmSync) {
+                this.hasAttemptedAutoFcmSync = true;
+                void requestFirebasePushToken();
+            }
+
+            return {
+                state: 'pending',
+                label: 'Connecting...',
+                meta: 'Requesting FCM registration token via service worker',
+                icon: 'bi-arrow-repeat',
+            };
+        }
+
+        return {
+            state: 'pending',
+            label: 'Not Subscribed',
+            meta: 'Enable notifications above to subscribe via Firebase Cloud Messaging',
+            icon: 'bi-circle',
+        };
+    }
+
+    /**
      * Dynamically generates the contents of the My Reminders dialog.
      */
     public renderModalContent(): void {
@@ -355,7 +459,6 @@ export class MyRemindersController {
         // Check Notification API permission status immediately using checkNotificationStatus()
         const permStatus = this.checkNotificationStatus();
         const isPushEnabled = milestoneReminderService.isPushNotificationsEnabled();
-        const isDev = milestoneReminderService.isDevEnvironment();
         const isMuted = milestoneReminderService.isMuted();
         const historyList = milestoneReminderService.getNotificationHistory();
 
@@ -401,6 +504,7 @@ export class MyRemindersController {
         const isChecked = isPushActive;
         const isDisabled = isPushBlocked || isPushUnsupported;
         const guidance = getNotificationPermissionGuidance(platform);
+        const fcmStatus = this.getFcmSubscriptionStatus(permStatus, isPushEnabled, isMuted);
 
         const unblockHelperHtml = isPushBlocked ? `
           <div class="my-reminders-unblock-wrapper" id="myRemindersUnblockSection">
@@ -432,6 +536,20 @@ export class MyRemindersController {
             </div>
           </div>
         ` : '';
+
+        const fcmStatusPanelHtml = `
+          <div class="push-fcm-status-panel is-${fcmStatus.state}" id="myRemindersFcmStatusPanel" data-fcm-state="${fcmStatus.state}" role="status" aria-live="polite">
+            <div class="push-fcm-status-main">
+              <span class="push-fcm-status-dot" aria-hidden="true"></span>
+              <span class="push-fcm-status-heading">Push Subscription:</span>
+              <span class="push-fcm-status-badge" id="myRemindersFcmStatusLabel">
+                <i class="bi ${fcmStatus.icon} push-fcm-status-icon" aria-hidden="true"></i>
+                <span class="push-fcm-status-text">${fcmStatus.label}</span>
+              </span>
+            </div>
+            <span class="push-fcm-status-meta" id="myRemindersFcmStatusMeta">${fcmStatus.meta}</span>
+          </div>
+        `;
 
         const pushCardHtml = `
           <div class="my-reminders-push-card ${isPushBlocked ? 'my-reminders-blocked-banner' : ''}" id="myRemindersPushCard" data-state="${notifState}" role="${isPushBlocked ? 'alert' : 'region'}" aria-label="Browser Push Notification Settings">
@@ -466,16 +584,16 @@ export class MyRemindersController {
                   </div>
                 </div>
 
+                ${fcmStatusPanelHtml}
+
                 <div class="push-card-actions">
                   ${unblockHelperHtml}
-                  ${isDev && permStatus === 'granted' ? `
-                    <button type="button" class="btn btn-outline btn-xs my-reminders-test-alert-btn my-reminders-test-notification-btn" id="myRemindersTestNotificationBtn" data-testid="myRemindersTestAlertBtn"
-                      title="Send test browser push notification with a 5-second delay to verify alerts"
-                      aria-label="Send test notification with 5-second delay">
-                      <i class="bi bi-bell-fill" aria-hidden="true"></i>
-                      <span>Send Test Notification</span>
-                    </button>
-                  ` : ''}
+                  <button type="button" class="btn btn-outline btn-xs my-reminders-test-alert-btn my-reminders-test-notification-btn" id="myRemindersTestNotificationBtn" data-testid="myRemindersTestAlertBtn"
+                    title="Send a test notification or UI toast to verify FCM and Service Worker setup"
+                    aria-label="Send Test Notification">
+                    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+                    <span>Send Test Notification</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -1073,9 +1191,8 @@ export class MyRemindersController {
                     statusDesc,
                     isDisabled,
                     notifState,
-                    isDev,
-                    permStatus,
-                    unblockHelperHtml
+                    unblockHelperHtml,
+                    fcmStatus
                 );
             } else {
                 const bodyEl = this.modalEl.querySelector<HTMLElement>('#myRemindersBody');
@@ -1124,9 +1241,8 @@ export class MyRemindersController {
         statusDesc: string,
         isDisabled: boolean,
         notifState: string,
-        isDev: boolean,
-        permStatus: string,
-        unblockHelperHtml: string
+        unblockHelperHtml: string,
+        fcmStatus: { state: string; label: string; meta: string; icon: string }
     ): void {
         pushCard.setAttribute('data-state', notifState);
         pushCard.setAttribute('role', isPushBlocked ? 'alert' : 'region');
@@ -1190,7 +1306,25 @@ export class MyRemindersController {
             }
         }
 
-        // Manage actions container (Unblock instructions and Test Alert button)
+        const fcmPanel = pushCard.querySelector<HTMLElement>('#myRemindersFcmStatusPanel');
+        if (fcmPanel) {
+            fcmPanel.className = `push-fcm-status-panel is-${fcmStatus.state}`;
+            fcmPanel.setAttribute('data-fcm-state', fcmStatus.state);
+            const fcmIcon = fcmPanel.querySelector('.push-fcm-status-icon');
+            if (fcmIcon) {
+                fcmIcon.className = `bi ${fcmStatus.icon} push-fcm-status-icon`;
+            }
+            const fcmText = fcmPanel.querySelector('.push-fcm-status-text');
+            if (fcmText) {
+                fcmText.textContent = fcmStatus.label;
+            }
+            const fcmMeta = fcmPanel.querySelector('#myRemindersFcmStatusMeta');
+            if (fcmMeta) {
+                fcmMeta.textContent = fcmStatus.meta;
+            }
+        }
+
+        // Manage actions container (Unblock instructions and Test Notification button)
         const actionsCol = pushCard.querySelector('.push-card-actions');
         if (actionsCol) {
             // Unblock section management
@@ -1208,30 +1342,25 @@ export class MyRemindersController {
                 existingUnblock.remove();
             }
 
-            // Test button management (appears in dev mode when permissions are granted)
+            // Ensure 'Send Test Notification' button stays available and bound
             const existingTestBtn = actionsCol.querySelector<HTMLButtonElement>(
                 '#myRemindersTestNotificationBtn, #myRemindersTestAlertBtn, .my-reminders-test-notification-btn'
             );
-            const shouldShowTestBtn = isDev && permStatus === 'granted';
-            if (shouldShowTestBtn) {
-                if (!existingTestBtn) {
-                    const testBtnHtml = `
-                      <button type="button" class="btn btn-outline btn-xs my-reminders-test-alert-btn my-reminders-test-notification-btn" id="myRemindersTestNotificationBtn" data-testid="myRemindersTestAlertBtn"
-                        title="Send test browser push notification with a 5-second delay to verify alerts"
-                        aria-label="Send test notification with 5-second delay">
-                        <i class="bi bi-bell-fill" aria-hidden="true"></i>
-                        <span>Send Test Notification</span>
-                      </button>
-                    `.trim();
-                    const temp = document.createElement('div');
-                    temp.innerHTML = testBtnHtml;
-                    if (temp.firstElementChild) {
-                        actionsCol.appendChild(temp.firstElementChild);
-                        this.bindTestNotificationButton(actionsCol as HTMLElement);
-                    }
+            if (!existingTestBtn) {
+                const testBtnHtml = `
+                  <button type="button" class="btn btn-outline btn-xs my-reminders-test-alert-btn my-reminders-test-notification-btn" id="myRemindersTestNotificationBtn" data-testid="myRemindersTestAlertBtn"
+                    title="Send a test notification or UI toast to verify FCM and Service Worker setup"
+                    aria-label="Send Test Notification">
+                    <i class="bi bi-bell-fill" aria-hidden="true"></i>
+                    <span>Send Test Notification</span>
+                  </button>
+                `.trim();
+                const temp = document.createElement('div');
+                temp.innerHTML = testBtnHtml;
+                if (temp.firstElementChild) {
+                    actionsCol.appendChild(temp.firstElementChild);
+                    this.bindTestNotificationButton(actionsCol as HTMLElement);
                 }
-            } else if (existingTestBtn) {
-                existingTestBtn.remove();
             }
         }
     }
@@ -1293,38 +1422,19 @@ export class MyRemindersController {
               <i class="bi bi-bell-fill" aria-hidden="true"></i>
               <span>Send Test Notification</span>
             `;
-            let remaining = 5;
-
             testNotificationBtn.innerHTML = `
               <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-              <span>Sending test in ${remaining}s...</span>
+              <span>Sending Test...</span>
             `;
 
-            milestoneReminderService.showToast({
-                type: 'info',
-                title: 'Test Notification Scheduled',
-                message: 'A test alert will trigger in 5 seconds. You can switch tabs or minimize the browser to verify background delivery!',
-                duration: 5000,
-            });
-
-            const countdownInterval = window.setInterval(() => {
-                remaining -= 1;
-                if (remaining > 0 && testNotificationBtn) {
-                    testNotificationBtn.innerHTML = `
-                      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                      <span>Sending test in ${remaining}s...</span>
-                    `;
-                }
-            }, 1000);
-
-            window.setTimeout(() => {
-                window.clearInterval(countdownInterval);
+            try {
+                await milestoneReminderService.sendTestNotification();
+            } finally {
                 if (testNotificationBtn) {
                     testNotificationBtn.disabled = false;
                     testNotificationBtn.innerHTML = originalHtml;
                 }
-                void milestoneReminderService.sendTestNotification();
-            }, 5000);
+            }
         });
     }
 
@@ -1394,49 +1504,7 @@ export class MyRemindersController {
             });
         });
 
-        // 'Send Test Notification' button (appears only when permissions are granted)
-        const testNotificationBtn = this.modalEl.querySelector<HTMLButtonElement>(
-            '#myRemindersTestNotificationBtn, #myRemindersTestAlertBtn, .my-reminders-test-notification-btn'
-        );
-        testNotificationBtn?.addEventListener('click', async () => {
-            testNotificationBtn.disabled = true;
-            const originalHtml = testNotificationBtn.innerHTML;
-            let remaining = 5;
-
-            testNotificationBtn.innerHTML = `
-              <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-              <span>Sending test in ${remaining}s...</span>
-            `;
-
-            milestoneReminderService.showToast({
-                type: 'info',
-                title: 'Test Notification Scheduled',
-                message: 'A test alert will trigger in 5 seconds. You can switch tabs or minimize the browser to verify background delivery!',
-                duration: 5000,
-            });
-
-            const countdownInterval = window.setInterval(() => {
-                remaining -= 1;
-                if (remaining > 0 && testNotificationBtn) {
-                    testNotificationBtn.innerHTML = `
-                      <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                      <span>Sending test in ${remaining}s...</span>
-                    `;
-                }
-            }, 1000);
-
-            window.setTimeout(async () => {
-                window.clearInterval(countdownInterval);
-                try {
-                    await milestoneReminderService.sendTestNotification();
-                } finally {
-                    if (testNotificationBtn) {
-                        testNotificationBtn.disabled = false;
-                        testNotificationBtn.innerHTML = originalHtml;
-                    }
-                }
-            }, 5000);
-        });
+        // Test Notification button is bound in bindPushCardEvents() via bindTestNotificationButton()
 
         // Auto-Add Important Dates button(s) (empty state, toolbar, footer)
         const autoAddBtns = this.modalEl.querySelectorAll<HTMLButtonElement>(

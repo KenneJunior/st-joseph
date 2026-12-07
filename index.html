@@ -725,7 +725,7 @@
   <aside id="announcementBar" class="announcement-bar" role="region" aria-label="Important school announcement"
     data-announcement-id="school-resumption-2026" data-priority="urgent" data-published-at="2026-08-21T08:00:00Z">
     <div class="announcement-bar__inner">
-      <!-- Zone A & B: Urgent Message & Expandable Details -->
+      <!-- Zone A & B: Urgent Broadcast Ticker & Expandable Details -->
       <div class="announcement-bar__col announcement-bar__col--primary announcement-bar__content">
         <span class="announcement-priority priority-urgent" data-priority="urgent" role="status"
           aria-label="Priority: Urgent Notice">
@@ -737,6 +737,14 @@
             <i class="bi bi-megaphone announcement-bar__icon" aria-hidden="true"></i>
             <strong class="announcement-bar__title">School Resumption 2026/2027:</strong>
             <span class="announcement-bar__date">New Students: 21 Aug · Returning: 2 Sept (8:00 AM Prompt)</span>
+            <span class="announcement-bar__ticker-extra" aria-hidden="true">
+              <span class="announcement-bar__ticker-sep">◆</span>
+              <span class="announcement-bar__ticker-item">Form 1 &amp; Lower Sixth Orientation &amp; Vestiary Check-In Starts 21 Aug</span>
+              <span class="announcement-bar__ticker-sep">◆</span>
+              <span class="announcement-bar__ticker-item">2026 GCE Results: 100% O-Level Pass Recorded</span>
+              <span class="announcement-bar__ticker-sep">◆</span>
+              <span class="announcement-bar__ticker-item">All Fees Payable via OPSEC Microfinance (Acc No. 100117)</span>
+            </span>
             <span class="announcement-bar__more-content" id="announcementMoreContent" hidden>
               — Boarding Check-In Notice: All boarders must report with tuition fee bank receipts, prescribed college
               uniforms, textbooks, and personal toiletries. Dormitory allocations and orientation commence at 8:00 AM.
@@ -747,7 +755,7 @@
           <button type="button" class="announcement-bar__toggle-btn" id="announcementToggleBtn" aria-expanded="false"
             aria-controls="announcementMoreContent" data-tooltip="Toggle full announcement details"
             title="Toggle full notice details" toolDescription="Expand or collapse the full announcement text details.">
-            <span class="toggle-text">Details</span>
+            <span class="toggle-text">Read more</span>
             <i class="bi bi-chevron-down" aria-hidden="true"></i>
           </button>
         </div>
@@ -779,7 +787,9 @@
         </div>
       </div>
     </div>
-    <div class="announcement-bar__progress" aria-hidden="true"></div>
+    <div class="announcement-bar__progress" aria-hidden="true">
+      <span class="announcement-bar__progress-fill"></span>
+    </div>
   </aside>
 
   <!-- Ambient Dust Particles Canvas across the whole page -->

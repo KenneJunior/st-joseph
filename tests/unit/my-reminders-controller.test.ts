@@ -5,6 +5,7 @@ import { milestoneReminderService } from '../../src/features/calendar/MilestoneR
 import { renderTimelineMilestones } from '../../src/features/calendar/TimelineRenderer.ts';
 import { notificationGuidanceModal } from '../../src/features/calendar/NotificationGuidanceModal.ts';
 import { ACADEMIC_MILESTONES_2026_2027 } from '../../src/data/academicCalendar.ts';
+import { STORAGE_KEYS } from '../../src/core/storage/storageKeys.ts';
 
 const FULL_APP_HTML = `
 <!DOCTYPE html>
@@ -332,72 +333,137 @@ describe('MyRemindersController - Navbar, Bottom Dock & Reminders Management', (
         expect(unblockBtn).not.toBeNull();
     });
 
-    it('gates test alert button: visible in dev, omitted or hidden in production', () => {
-        mockNotification.permission = 'granted';
-
-        // In default test runner (localhost), isDev is true
-        vi.spyOn(milestoneReminderService, 'isDevEnvironment').mockReturnValue(true);
+    it('renders "Send Test Notification" button across dev, production, and permission states', () => {
+        // Available in production and when permission is default
+        mockNotification.permission = 'default';
+        vi.spyOn(milestoneReminderService, 'isDevEnvironment').mockReturnValue(false);
         controller.open();
         let modal = document.getElementById('myRemindersModal')!;
         let testBtn = modal.querySelector<HTMLButtonElement>('#myRemindersTestNotificationBtn, #myRemindersTestAlertBtn');
         expect(testBtn).not.toBeNull();
         expect(testBtn!.textContent).toContain('Send Test Notification');
 
-        // In production environment (e.g. Vercel deployment), isDev is false
-        vi.spyOn(milestoneReminderService, 'isDevEnvironment').mockReturnValue(false);
+        // Still available when permission is denied
+        mockNotification.permission = 'denied';
         controller.renderModalContent();
         modal = document.getElementById('myRemindersModal')!;
         testBtn = modal.querySelector<HTMLButtonElement>('#myRemindersTestNotificationBtn, #myRemindersTestAlertBtn');
-        expect(testBtn).toBeNull();
+        expect(testBtn).not.toBeNull();
+
+        // Available in dev and production when permission is granted
+        mockNotification.permission = 'granted';
+        milestoneReminderService.setPushNotificationsEnabled(true);
+        vi.spyOn(milestoneReminderService, 'isDevEnvironment').mockReturnValue(true);
+        controller.renderModalContent();
+        modal = document.getElementById('myRemindersModal')!;
+        testBtn = modal.querySelector<HTMLButtonElement>('#myRemindersTestNotificationBtn, #myRemindersTestAlertBtn');
+        expect(testBtn).not.toBeNull();
     });
 
-    it('renders "Send Test Notification" button only when permissions are granted and triggers 5s delayed alert', async () => {
-        vi.useFakeTimers();
+    it('triggers immediate toast and local notification verification when clicking "Send Test Notification"', async () => {
+        // 1. Permission granted: dispatches toast + local notification immediately
+        mockNotification.permission = 'granted';
+        milestoneReminderService.setPushNotificationsEnabled(true);
+        localStorage.setItem(STORAGE_KEYS.FCM_WEB_TOKEN, 'fcm-test-token-123');
+        controller.open();
+
+        const modal = document.getElementById('myRemindersModal')!;
+        const testBtn = modal.querySelector<HTMLButtonElement>('#myRemindersTestNotificationBtn')!;
+        expect(testBtn).not.toBeNull();
+
+        const sendSpy = vi.spyOn(milestoneReminderService, 'sendTestNotification');
+        testBtn.click();
+        await new Promise((r) => setTimeout(r, 15));
+
+        expect(sendSpy).toHaveBeenCalledTimes(1);
+        expect(mockNotification).toHaveBeenCalledWith(
+            expect.stringContaining('SJCCC Milestone Push Test'),
+            expect.anything()
+        );
+        const toastContainer = document.getElementById('milestoneToastContainer')!;
+        expect(toastContainer.textContent).toContain('Test Notification Dispatched');
+        expect(toastContainer.textContent).toContain('FCM Connected');
+        expect(testBtn.disabled).toBe(false);
+
+        // 2. Permission denied: still shows informative temporary UI toast without constructing Notification
+        mockNotification.mockClear();
+        mockNotification.permission = 'denied';
+        controller.renderModalContent();
+        testBtn.click();
+        await new Promise((r) => setTimeout(r, 15));
+
+        expect(mockNotification).not.toHaveBeenCalled();
+        expect(toastContainer.textContent).toContain('Permission Denied');
+    });
+
+    it('displays FCM subscription status panel showing "Connected" or "Permission Denied" and updates on token event', async () => {
+        // 1. Default state -> Not Subscribed
+        mockNotification.permission = 'default';
+        controller.open();
+        const modal = document.getElementById('myRemindersModal')!;
+        const fcmPanel = modal.querySelector<HTMLElement>('#myRemindersFcmStatusPanel')!;
+        expect(fcmPanel).not.toBeNull();
+        expect(fcmPanel.textContent).toContain('Not Subscribed');
+
+        // 2. Permission Denied -> 'Permission Denied'
+        mockNotification.permission = 'denied';
+        controller.renderModalContent();
+        expect(fcmPanel.textContent).toContain('Permission Denied');
+        expect(fcmPanel.getAttribute('data-fcm-state')).toBe('denied');
+        expect(fcmPanel.classList.contains('is-denied')).toBe(true);
+
+        // 3. Granted with stored FCM token -> 'Connected'
+        mockNotification.permission = 'granted';
+        milestoneReminderService.setPushNotificationsEnabled(true);
+        localStorage.setItem(STORAGE_KEYS.FCM_WEB_TOKEN, 'fcm-live-token-xyz');
+        window.dispatchEvent(new (window as any).CustomEvent('sjccc-fcm-token', { detail: { token: 'fcm-live-token-xyz' } }));
+
+        expect(fcmPanel.textContent).toContain('Connected');
+        expect(fcmPanel.getAttribute('data-fcm-state')).toBe('connected');
+        expect(fcmPanel.classList.contains('is-connected')).toBe(true);
+    });
+
+    it('verifies active Service Worker showNotification delivery during sendTestNotification when SW is registered', async () => {
+        mockNotification.permission = 'granted';
+        milestoneReminderService.setPushNotificationsEnabled(true);
+        localStorage.setItem(STORAGE_KEYS.FCM_WEB_TOKEN, 'fcm-sw-token-abc');
+
+        const showNotificationMock = vi.fn().mockResolvedValue(undefined);
+        const postMessageMock = vi.fn();
+        const originalSw = (globalThis.navigator as any).serviceWorker;
+
+        Object.defineProperty(globalThis.navigator, 'serviceWorker', {
+            configurable: true,
+            value: {
+                controller: { postMessage: postMessageMock },
+                getRegistration: vi.fn().mockImplementation(async (scope: string) => {
+                    if (scope === '/firebase-cloud-messaging-push-scope') {
+                        return {
+                            active: { state: 'activated' },
+                            showNotification: showNotificationMock,
+                        };
+                    }
+                    return null;
+                }),
+            },
+        });
+
         try {
-            vi.spyOn(milestoneReminderService, 'isDevEnvironment').mockReturnValue(true);
+            await milestoneReminderService.sendTestNotification();
+            expect(showNotificationMock).toHaveBeenCalledWith(
+                'SJCCC Milestone Push Test',
+                expect.objectContaining({ tag: 'sjccc-test-push' })
+            );
+            expect(postMessageMock).toHaveBeenCalledWith({ type: 'TEST_PUSH_NOTIFICATION' });
 
-            // 1. When permission is 'default', button does NOT appear
-            mockNotification.permission = 'default';
-            controller.open();
-            let modal = document.getElementById('myRemindersModal')!;
-            expect(modal.querySelector('#myRemindersTestNotificationBtn')).toBeNull();
-
-            // 2. When permission is 'denied', button does NOT appear
-            mockNotification.permission = 'denied';
-            controller.open();
-            modal = document.getElementById('myRemindersModal')!;
-            expect(modal.querySelector('#myRemindersTestNotificationBtn')).toBeNull();
-
-            // 3. When permission is 'granted', button appears
-            mockNotification.permission = 'granted';
-            milestoneReminderService.setPushNotificationsEnabled(true);
-            controller.open();
-            modal = document.getElementById('myRemindersModal')!;
-            const testBtn = modal.querySelector<HTMLButtonElement>('#myRemindersTestNotificationBtn')!;
-            expect(testBtn).not.toBeNull();
-            expect(testBtn.textContent).toContain('Send Test Notification');
-
-            // 4. Click button to trigger 5-second delayed test alert
-            const sendSpy = vi.spyOn(milestoneReminderService, 'sendTestNotification').mockResolvedValue(true);
-            testBtn.click();
-
-            // Button should be disabled during countdown
-            expect(testBtn.disabled).toBe(true);
-            expect(testBtn.textContent).toContain('Sending test in 5s');
-
-            // Fast-forward 1 second
-            vi.advanceTimersByTime(1000);
-            expect(testBtn.textContent).toContain('Sending test in 4s');
-
-            // Fast-forward remaining 4 seconds (total 5 seconds)
-            vi.advanceTimersByTime(4000);
-            await Promise.resolve();
-
-            expect(sendSpy).toHaveBeenCalled();
-            expect(testBtn.disabled).toBe(false);
-            expect(testBtn.textContent).toContain('Send Test Notification');
+            const toastContainer = document.getElementById('milestoneToastContainer')!;
+            expect(toastContainer.textContent).toContain('FCM Connected');
+            expect(toastContainer.textContent).toContain('Service Worker Active');
         } finally {
-            vi.useRealTimers();
+            Object.defineProperty(globalThis.navigator, 'serviceWorker', {
+                configurable: true,
+                value: originalSw,
+            });
         }
     });
 

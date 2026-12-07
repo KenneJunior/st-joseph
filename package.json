@@ -30,6 +30,7 @@
   "dependencies": {
     "@google/genai": "^2.29.1",
     "@kennejunior/liquidglass": "^1.0.5",
+    "firebase": "^13.4.0",
     "qrcode": "^1.5.4",
     "vercel": "^62.2.0"
   }

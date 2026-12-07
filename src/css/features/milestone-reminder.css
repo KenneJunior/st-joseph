@@ -1742,6 +1742,173 @@ body.dark-mode .my-reminders-overlay .switch-slider {
   outline-offset: 3px;
 }
 
+/* Compact FCM Subscription Status Indicator Panel */
+.push-fcm-status-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(100, 116, 139, 0.22);
+  background: rgba(248, 250, 252, 0.85);
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
+}
+
+.push-fcm-status-main {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.push-fcm-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #64748b;
+  flex-shrink: 0;
+}
+
+.push-fcm-status-heading {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.push-fcm-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.73rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.25);
+  background: rgba(100, 116, 139, 0.12);
+  color: #475569;
+}
+
+.push-fcm-status-meta {
+  font-size: 0.73rem;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.push-fcm-status-panel.is-connected {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+.push-fcm-status-panel.is-connected .push-fcm-status-dot {
+  background-color: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+
+.push-fcm-status-panel.is-connected .push-fcm-status-badge {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.34);
+  color: #047857;
+}
+
+.push-fcm-status-panel.is-denied {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.push-fcm-status-panel.is-denied .push-fcm-status-dot {
+  background-color: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.16);
+}
+
+.push-fcm-status-panel.is-denied .push-fcm-status-badge {
+  background: rgba(239, 68, 68, 0.15);
+  border-color: rgba(239, 68, 68, 0.34);
+  color: #dc2626;
+}
+
+.push-fcm-status-panel.is-muted {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.push-fcm-status-panel.is-muted .push-fcm-status-dot {
+  background-color: #f59e0b;
+}
+
+.push-fcm-status-panel.is-muted .push-fcm-status-badge {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.32);
+  color: #b45309;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(148, 163, 184, 0.22);
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-heading,
+html.dark-mode .my-reminders-overlay .push-fcm-status-heading,
+body.dark-mode .my-reminders-overlay .push-fcm-status-heading {
+  color: #e2e8f0;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-meta,
+html.dark-mode .my-reminders-overlay .push-fcm-status-meta,
+body.dark-mode .my-reminders-overlay .push-fcm-status-meta {
+  color: #94a3b8;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-badge,
+html.dark-mode .my-reminders-overlay .push-fcm-status-badge,
+body.dark-mode .my-reminders-overlay .push-fcm-status-badge {
+  background: rgba(148, 163, 184, 0.16);
+  border-color: rgba(148, 163, 184, 0.28);
+  color: #cbd5e1;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel.is-connected,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-connected,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-connected {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel.is-connected .push-fcm-status-badge,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-connected .push-fcm-status-badge,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-connected .push-fcm-status-badge {
+  background: rgba(16, 185, 129, 0.22);
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #34d399;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel.is-denied,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-denied,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-denied {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.34);
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel.is-denied .push-fcm-status-badge,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-denied .push-fcm-status-badge,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-denied .push-fcm-status-badge {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.42);
+  color: #f87171;
+}
+
+.my-reminders-overlay[data-theme="dark"] .push-fcm-status-panel.is-muted .push-fcm-status-badge,
+html.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-muted .push-fcm-status-badge,
+body.dark-mode .my-reminders-overlay .push-fcm-status-panel.is-muted .push-fcm-status-badge {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #fbbf24;
+}
+
 .push-card-actions {
   display: flex;
   align-items: center;

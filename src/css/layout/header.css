@@ -7,14 +7,16 @@
   left: 0;
   width: 100%;
   z-index: var(--z-header, 1000);
-  height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
-  padding-top: var(--safe-area-top, env(safe-area-inset-top, 0px));
-  box-sizing: border-box;
+  height: var(--header-height);
   display: flex;
   align-items: center;
   background: transparent;
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
   --blur-intensity: 3px;
+}
+
+header#mainHeader {
+  margin-top: env(safe-area-inset-top, 0px);
 }
 
 #mainHeader.scrolled {
@@ -581,6 +583,7 @@ html.dark-mode .header-theme-toggle {
 /* Extend progressive blur solid anchor across the notch/status-bar inset */
 @supports (padding-top: env(safe-area-inset-top)) {
   #mainHeader::before {
+    top: calc(-1 * var(--safe-area-top, env(safe-area-inset-top, 0px)));
     --header-total-height: calc(var(--header-height) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
     background: linear-gradient(
       to bottom,

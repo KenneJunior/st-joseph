@@ -77,6 +77,7 @@ body.wco-active {
 /* Move the main sticky header below the titlebar */
 body.wco-active #mainHeader {
   top: env(titlebar-area-height, 40px) !important;
+  margin-top: 0 !important;
 }
 
 /* Adjust fixed floating PDF button so it doesn’t overlap OS controls */
@@ -181,6 +182,7 @@ body.wco-active #mainHeader a {
 
   #mainHeader {
     top: env(titlebar-area-height, 40px);
+    margin-top: 0;
   }
 
   .download-action-container {

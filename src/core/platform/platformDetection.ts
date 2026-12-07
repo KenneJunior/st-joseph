@@ -68,12 +68,27 @@ function checkBlobDownloadSupport(): boolean {
 }
 
 /**
+ * Detects whether the current environment is the official SJCCC Web-to-Native
+ * app wrapper (Android/iOS shell with native file/share/calendar bridges).
+ */
+export function isNativeAppShell(ua?: string): boolean {
+    const targetUa = ua ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+    if (!targetUa) return false;
+    return /SJCCC-Native(?:-Android|-iOS)?/i.test(targetUa);
+}
+
+/**
  * Detects whether the current browser is an in-app browser or embedded webview
  * (such as inside Instagram, Facebook, TikTok, Twitter/X, WeChat, or Android WebView).
  * These webviews frequently restrict or fail to handle .ics file downloads.
  */
 function detectInAppBrowser(ua: string): boolean {
     if (!ua) return false;
+
+    // Official SJCCC Web-to-Native shell natively intercepts .ics Blob downloads
+    if (isNativeAppShell(ua)) {
+        return false;
+    }
 
     // Major social in-app browser user-agent tokens
     const inAppTokens = /FBAN|FBAV|Instagram|TikTok|Twitter|Snapchat|Line\/|WeChat|MicroMessenger|musical_ly|Pinterest|LinkedInApp/i;

@@ -22,6 +22,9 @@
   --announcement-more-text: #1f2937;
   --announcement-more-border: #c9a229;
   --announcement-progress: linear-gradient(90deg, transparent 0%, rgba(201, 162, 41, 0.65) 50%, transparent 100%);
+  --announcement-progress-track: rgba(10, 31, 63, 0.08);
+  --announcement-progress-fill: linear-gradient(90deg, rgba(180, 131, 22, 0.55) 0%, #c9a229 75%, #e5be53 100%);
+  --announcement-progress-glow: rgba(201, 162, 41, 0.45);
 
   /* Action Buttons — Light Mode */
   --announcement-btn-bg: rgba(10, 31, 63, 0.06);
@@ -156,6 +159,9 @@ body.dark-mode,
   --announcement-more-text: rgba(255, 255, 255, 0.85);
   --announcement-more-border: var(--accent-glow, #fbe3a1);
   --announcement-progress: linear-gradient(90deg, transparent 0%, rgba(201, 162, 41, 0.70) 50%, transparent 100%);
+  --announcement-progress-track: rgba(255, 255, 255, 0.09);
+  --announcement-progress-fill: linear-gradient(90deg, rgba(201, 162, 41, 0.65) 0%, #e5be53 70%, #fbe3a1 100%);
+  --announcement-progress-glow: rgba(251, 227, 161, 0.55);
 
   /* Action Buttons — Dark Mode */
   --announcement-btn-bg: rgba(255, 255, 255, 0.08);
@@ -276,6 +282,8 @@ body.dark-mode,
    ============================================================ */
 
 .announcement-bar {
+  --announcement-ticker-speed: 1;
+  --ticker-duration: 26s;
   position: fixed;
   top: calc(var(--header-height, 72px) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
   left: 0;
@@ -765,13 +773,43 @@ body.dark-mode,
   font-size: 0.76rem;
 }
 
-/* Text Wrapper & Message Typography */
+/* Text Wrapper, Broadcast TV Ticker & Message Typography */
 .announcement-bar__text-wrap {
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
   display: flex;
   align-items: center;
+  position: relative;
+}
+
+.announcement-bar__text-wrap.has-ticker {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 18px, #000 calc(100% - 18px), transparent 100%);
+}
+
+.announcement-bar__ticker-track {
+  display: inline-flex;
+  align-items: center;
+  width: max-content;
+  animation: announcementTickerScroll calc(var(--ticker-duration, 26s) / var(--announcement-ticker-speed, 1)) linear infinite;
+}
+
+.announcement-bar.is-progress-paused .announcement-bar__ticker-track,
+.announcement-bar.is-progress-paused .announcement-bar__progress-fill,
+.announcement-bar__progress:hover .announcement-bar__progress-fill,
+.announcement-bar:has(.announcement-bar__progress:hover, .announcement-bar__toggle-btn:hover, .announcement-bar__action-btn:hover, .announcement-bar__toggle-btn:focus-visible, .announcement-bar__action-btn:focus-visible) .announcement-bar__ticker-track,
+.announcement-bar:has(.announcement-bar__progress:hover, .announcement-bar__toggle-btn:hover, .announcement-bar__action-btn:hover, .announcement-bar__toggle-btn:focus-visible, .announcement-bar__action-btn:focus-visible) .announcement-bar__progress-fill {
+  animation-play-state: paused;
+}
+
+@keyframes announcementTickerScroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .announcement-bar__message {
@@ -788,14 +826,48 @@ body.dark-mode,
   transition: color 0.3s ease;
 }
 
-.announcement-bar.is-expanded .announcement-bar__text-wrap {
+.announcement-bar__ticker-track .announcement-bar__message {
   overflow: visible;
+  text-overflow: clip;
+  max-width: none;
+  flex-shrink: 0;
+  padding-right: 34px;
 }
 
-.announcement-bar.is-expanded .announcement-bar__message {
-  white-space: normal;
+.announcement-bar__ticker-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.announcement-bar__ticker-sep {
+  color: var(--announcement-icon);
+  font-size: 0.7rem;
+  opacity: 0.85;
+  flex-shrink: 0;
+}
+
+.announcement-bar__ticker-item {
+  color: var(--announcement-date);
+  font-weight: 500;
+}
+
+.announcement-bar.is-expanded .announcement-bar__inner {
+  align-items: flex-start;
+}
+
+.announcement-bar.is-expanded .announcement-bar__content {
   flex-wrap: wrap;
-  overflow: visible;
+  align-items: center;
+}
+
+.announcement-bar.is-expanded .announcement-bar__more-content {
+  flex: 1 0 100%;
+  order: 4;
+  display: block;
+  margin-top: 6px;
+  padding: 6px 10px;
+  white-space: normal;
   line-height: 1.5;
 }
 
@@ -824,8 +896,9 @@ body.dark-mode,
   transition: color 0.3s ease;
 }
 
-.announcement-bar.is-expanded .announcement-bar__date {
-  white-space: normal;
+.announcement-bar__ticker-track .announcement-bar__date {
+  overflow: visible;
+  text-overflow: clip;
 }
 
 /* Expandable Content */
@@ -842,6 +915,52 @@ body.dark-mode,
 
 .announcement-bar__more-content[hidden] {
   display: none !important;
+}
+
+/* Hover / Focus Disclosure for Read More & Secondary Action Controls */
+.announcement-bar__content-actions,
+.announcement-bar__past-btn,
+.announcement-bar__mark-read-btn,
+.announcement-bar__divider {
+  transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+              max-width 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+              padding 0.22s ease,
+              margin 0.22s ease;
+}
+
+.announcement-bar__content-actions {
+  max-width: 160px;
+}
+
+.announcement-bar__past-btn,
+.announcement-bar__mark-read-btn {
+  max-width: 180px;
+}
+
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__content-actions,
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__past-btn,
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__mark-read-btn,
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__divider {
+  opacity: 0;
+  max-width: 0;
+  min-width: 0;
+  padding-left: 0;
+  padding-right: 0;
+  margin-left: 0;
+  margin-right: 0;
+  border-width: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(-2px) scale(0.92);
+}
+
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__content-actions {
+  margin-left: -10px;
+}
+
+.announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__secondary-actions {
+  gap: 0;
 }
 
 /* Read More Toggle Button */
@@ -1078,16 +1197,72 @@ body.dark-mode,
   box-shadow: 0 0 0 2px var(--announcement-border);
 }
 
-/* Ambient Gold Shimmer Line */
+/* Ticker Reading Progress Track & Continuous Synced Line Animation */
 .announcement-bar__progress {
   position: absolute;
   bottom: 0;
   left: 0;
   width: 100%;
-  height: 2px;
-  background: var(--announcement-progress);
-  pointer-events: none;
-  opacity: 0.75;
+  height: 3px;
+  background: var(--announcement-progress-track, rgba(10, 31, 63, 0.08));
+  pointer-events: auto;
+  cursor: pointer;
+  overflow: visible;
+  transition: height 0.2s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+}
+
+/* Generous invisible hover hit-zone along the bottom bar edge */
+.announcement-bar__progress::before {
+  content: '';
+  position: absolute;
+  top: -6px;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.announcement-bar__progress:hover,
+.announcement-bar.is-progress-paused .announcement-bar__progress {
+  height: 5px;
+}
+
+@keyframes announcementTickerProgress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.announcement-bar__progress-fill {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--announcement-progress-fill, linear-gradient(90deg, rgba(180, 131, 22, 0.55) 0%, #c9a229 75%, #e5be53 100%));
+  box-shadow: 0 0 8px var(--announcement-progress-glow, rgba(201, 162, 41, 0.45));
+  transform-origin: left center;
+  transform: scaleX(var(--ticker-progress, 0));
+  animation: announcementTickerProgress calc(var(--ticker-duration, 26s) / var(--announcement-ticker-speed, 1)) linear infinite;
+  transition: filter 0.2s ease, opacity 0.2s ease;
+  will-change: transform;
+}
+
+.announcement-bar__progress:hover .announcement-bar__progress-fill,
+.announcement-bar.is-progress-paused .announcement-bar__progress-fill {
+  filter: brightness(1.18);
+}
+
+.announcement-bar__progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75));
+  opacity: 0.85;
 }
 
 /* Expanded state container */
@@ -1959,6 +2134,31 @@ body.dark-mode .past-item-action:hover,
     position: relative;
   }
 
+  /* Sleek single-row mobile ticker when controls are collapsed at rest */
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__inner {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__actions {
+    width: auto;
+    padding-top: 0;
+  }
+
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__secondary-actions {
+    width: auto;
+  }
+
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__content-actions {
+    margin-left: -6px;
+  }
+
   /* Column 1: Primary announcement content (Urgent Message, Read More & Close) */
   .announcement-bar__col--primary,
   .announcement-bar__content {
@@ -1993,6 +2193,12 @@ body.dark-mode .past-item-action:hover,
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+
+  .announcement-bar__ticker-track .announcement-bar__message {
+    overflow: visible;
+    text-overflow: clip;
+    padding-right: 26px;
   }
 
   .announcement-bar__title {
@@ -2096,6 +2302,13 @@ body.dark-mode .past-item-action:hover,
     position: relative;
   }
 
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__secondary-actions .announcement-bar__past-btn,
+  .announcement-bar:not(:hover):not(:focus-within):not(.is-expanded):not(.is-controls-revealed) .announcement-bar__secondary-actions .announcement-bar__mark-read-btn {
+    width: 0;
+    min-width: 0;
+    border-width: 0;
+  }
+
   /* WCAG touch target extension without expanding visual container */
   .announcement-bar__secondary-actions .announcement-bar__action-btn::before {
     content: '';
@@ -2107,33 +2320,27 @@ body.dark-mode .past-item-action:hover,
     pointer-events: auto;
   }
 
-  /* Expanded state: compact typography and controlled layout */
+  /* Expanded state: keep ticker scrolling slowly while details panel expands cleanly below */
   .announcement-bar.is-expanded {
     max-height: 240px;
   }
 
   .announcement-bar.is-expanded .announcement-bar__content {
     flex-wrap: wrap;
-    align-items: flex-start;
-  }
-
-  .announcement-bar.is-expanded .announcement-bar__message {
-    white-space: normal;
-    display: block;
-    line-height: 1.35;
-    font-size: 0.75rem;
-    max-height: 100px;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    padding-right: 4px;
+    align-items: center;
   }
 
   .announcement-bar.is-expanded .announcement-bar__more-content {
-    display: inline;
+    display: block;
+    flex: 1 0 100%;
+    order: 4;
     font-size: 0.74rem;
     line-height: 1.35;
-    padding: 1px 5px;
-    margin-top: 2px;
+    padding: 5px 8px;
+    margin-top: 4px;
+    max-height: 100px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 }
 
@@ -2229,8 +2436,37 @@ body.dark-mode .past-item-action:hover,
   .announcement-bar.urgent-alert-shake,
   .announcement-bar.is-marking-read,
   .announcement-bar.is-unmarking-read,
+  .announcement-bar__ticker-track,
+  .announcement-bar__progress,
+  .announcement-bar__progress-fill,
   .past-announcement-card.read-receipt-pulsing {
     transition: none !important;
     animation: none !important;
+  }
+
+  .announcement-bar__ticker-clone {
+    display: none !important;
+  }
+
+  .announcement-bar__text-wrap.has-ticker {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .announcement-bar__ticker-track {
+    width: 100%;
+    transform: none !important;
+  }
+
+  .announcement-bar__ticker-track .announcement-bar__message {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-right: 0;
+  }
+
+  .announcement-bar__progress-fill {
+    transform: scaleX(1) !important;
+    opacity: 0.45;
   }
 }

@@ -9,6 +9,7 @@
 
 import '../../css/components/pwa-install-card.css';
 import { STORAGE_KEYS } from '../../core/storage/storageKeys.ts';
+import { isNativeAppShell } from '../../core/platform/platformDetection.ts';
 
 export interface PwaPromptOptions {
     /** Card title */
@@ -210,7 +211,8 @@ export class PwaInstallPrompt {
 
     #isStandalone(): boolean {
         if (typeof window === 'undefined') return false;
-        return window.matchMedia('(display-mode: standalone)').matches ||
+        return isNativeAppShell() ||
+               window.matchMedia('(display-mode: standalone)').matches ||
                (window.navigator as unknown as { standalone?: boolean }).standalone === true;
     }
 

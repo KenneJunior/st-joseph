@@ -22,6 +22,12 @@ import {
     notificationGuidanceModal,
     NotificationGuidanceModal,
 } from './NotificationGuidanceModal.ts';
+import {
+    getStoredFcmWebToken,
+    isFirebaseWebPushConfigured,
+    requestFirebasePushToken,
+} from '../../services/firebaseMessaging.ts';
+import { resolveFirebaseMessagingSwRegistration } from '../../lib/firebase.ts';
 
 export {
     milestoneChimeSynthesizer,
@@ -246,6 +252,42 @@ export class MilestoneReminderService {
             } catch {
                 // Ignore in mock DOM
             }
+        }
+
+        // Listen for foreground Firebase Cloud Messaging payloads on web browsers
+        if (typeof window !== 'undefined' && !this.isInitialized) {
+            window.addEventListener('sjccc-fcm-foreground-message', (event: Event) => {
+                const detail = (event as CustomEvent<{
+                    title?: string;
+                    body?: string;
+                    milestoneId?: string;
+                }>).detail;
+                if (!detail?.title) return;
+
+                const isMuted = this.isMuted();
+                this.recordNotificationHistory({
+                    milestoneId: detail.milestoneId,
+                    title: detail.title,
+                    body: detail.body || '',
+                    timestamp: Date.now(),
+                    type: 'milestone',
+                    suppressed: isMuted,
+                });
+
+                if (!isMuted) {
+                    void milestoneChimeSynthesizer.playChime();
+                    this.showToast({
+                        type: 'reminder',
+                        title: detail.title,
+                        message: detail.body || '',
+                        milestoneId: detail.milestoneId,
+                        actionLabel: detail.milestoneId ? 'View in Timeline' : undefined,
+                        onAction: detail.milestoneId
+                            ? () => this.scrollToMilestone(detail.milestoneId!)
+                            : undefined,
+                    });
+                }
+            });
         }
 
         this.isInitialized = true;
@@ -653,6 +695,10 @@ export class MilestoneReminderService {
             console.warn('[MilestoneReminderService] Could not persist push preference:', err);
         }
 
+        if (enabled && 'Notification' in window && Notification.permission === 'granted') {
+            void requestFirebasePushToken();
+        }
+
         this.dispatchUpdateEvent();
     }
 
@@ -822,14 +868,63 @@ export class MilestoneReminderService {
     }
 
     /**
-     * Sends an immediate test alert to verify browser notifications and chime.
+     * Sends an immediate test alert to verify FCM setup, active Service Worker,
+     * local browser notifications, and synthetic chime.
      */
     public async sendTestNotification(): Promise<boolean> {
         const isMuted = this.isMuted();
+        const permStatus = this.checkNotificationStatus();
         const title = 'SJCCC Milestone Push Test';
+
+        // Inspect live Service Worker registration (FCM messaging SW and/or root PWA SW)
+        let activeSwReg: ServiceWorkerRegistration | null = null;
+        const swContainer = typeof navigator !== 'undefined' ? navigator.serviceWorker : undefined;
+        if (swContainer && typeof swContainer.getRegistration === 'function') {
+            try {
+                const fcmSwReg = await swContainer.getRegistration('/firebase-cloud-messaging-push-scope');
+                const pwaSwReg = await swContainer.getRegistration('/');
+                if (fcmSwReg?.active) {
+                    activeSwReg = fcmSwReg;
+                } else if (pwaSwReg?.active) {
+                    activeSwReg = pwaSwReg;
+                } else if (isFirebaseWebPushConfigured() && permStatus === 'granted' && !isMuted) {
+                    const resolved = await resolveFirebaseMessagingSwRegistration();
+                    if (resolved?.active) {
+                        activeSwReg = resolved;
+                    }
+                }
+            } catch (err) {
+                console.debug('[MilestoneReminderService] Service Worker inspection skipped:', err);
+            }
+        }
+
+        // Inspect or lazily obtain FCM token when permission is already granted
+        let fcmToken = getStoredFcmWebToken();
+        if (!fcmToken && permStatus === 'granted' && !isMuted && isFirebaseWebPushConfigured()) {
+            try {
+                fcmToken = await requestFirebasePushToken();
+            } catch {
+                // Non-fatal in offline/local preview contexts
+            }
+        }
+
+        const swActive = Boolean(activeSwReg?.active || swContainer?.controller);
+        const fcmConfigured = isFirebaseWebPushConfigured();
+        const fcmLabel = fcmToken
+            ? 'FCM Connected'
+            : fcmConfigured
+                ? 'FCM Pending'
+                : 'Local Push';
+        const swLabel = swActive ? 'Service Worker Active' : 'Direct Browser Alert';
+
+        const suppressed = isMuted || permStatus === 'denied';
         const body = isMuted
             ? 'Browser push alert was suppressed because notifications are currently muted.'
-            : 'Browser push notifications are active and ready to alert you 24 hours before your scheduled milestones!';
+            : permStatus === 'denied'
+                ? 'Browser notifications are blocked (Permission Denied). In-app toast verification succeeded.'
+                : permStatus !== 'granted'
+                    ? 'Notification permission is not yet granted. Allow alerts to test OS push delivery.'
+                    : 'FCM Web Push and Service Worker are active for SJCCC milestone alerts.';
 
         // Record test alert in Notification History (last 5 sent notifications)
         this.recordNotificationHistory({
@@ -837,7 +932,7 @@ export class MilestoneReminderService {
             body,
             timestamp: Date.now(),
             type: 'test',
-            suppressed: isMuted,
+            suppressed,
         });
 
         // If muted, suppress chime, browser notification, and SW message
@@ -851,12 +946,27 @@ export class MilestoneReminderService {
             return true;
         }
 
+        // If permission is not granted yet or denied, display an informative temporary UI toast
+        if (permStatus !== 'granted') {
+            this.showToast({
+                type: permStatus === 'denied' ? 'warning' : 'info',
+                title: permStatus === 'denied' ? 'Permission Denied · Toast Verified' : 'FCM Setup Check · Permission Needed',
+                message: permStatus === 'denied'
+                    ? `${swActive ? 'Service Worker active, but ' : ''}notifications are blocked in browser settings (Permission Denied). UI toast verified.`
+                    : `${swActive ? 'Service Worker ready. ' : ''}Enable browser notifications above to obtain an FCM token and trigger local OS notifications.`,
+                duration: 6000,
+            });
+            return true;
+        }
+
         milestoneChimeSynthesizer.playChime();
 
-        // Try service worker notification first
-        if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && navigator.serviceWorker.controller) {
+        let swNotificationShown = false;
+
+        // Notify active root Service Worker if present
+        if (swContainer?.controller) {
             try {
-                navigator.serviceWorker.controller.postMessage({
+                swContainer.controller.postMessage({
                     type: 'TEST_PUSH_NOTIFICATION',
                 });
             } catch (err) {
@@ -864,16 +974,37 @@ export class MilestoneReminderService {
             }
         }
 
-        // Also trigger via Notification constructor if permission granted
-        this.showBrowserNotification('SJCCC Milestone Push Test', {
-            body: 'Browser push notifications are active and ready to alert you 24 hours before your scheduled milestones!',
-            tag: 'sjccc-test-push',
-        });
+        // Prefer ServiceWorkerRegistration.showNotification to verify SW notification pipeline
+        if (activeSwReg && typeof activeSwReg.showNotification === 'function') {
+            try {
+                await activeSwReg.showNotification(title, {
+                    body,
+                    icon: '/assets/icons/Apple/manifest-icon-192.maskable.png',
+                    badge: '/assets/icons/96X96.svg',
+                    tag: 'sjccc-test-push',
+                    data: {
+                        url: '/#schoolDatesSection',
+                        isTest: true,
+                    },
+                });
+                swNotificationShown = true;
+            } catch (err) {
+                console.debug('[MilestoneReminderService] activeSwReg.showNotification fallback:', err);
+            }
+        }
+
+        // Fallback to Notification constructor when no active SW showNotification fired
+        if (!swNotificationShown) {
+            this.showBrowserNotification(title, {
+                body,
+                tag: 'sjccc-test-push',
+            });
+        }
 
         this.showToast({
             type: 'success',
             title: 'Test Notification Dispatched',
-            message: 'Browser push alert sent! Check your system notification center or desktop alert area.',
+            message: `${fcmLabel} · ${swLabel}. Local test notification and toast verification succeeded!`,
             duration: 6000,
         });
 

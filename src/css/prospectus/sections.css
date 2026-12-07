@@ -1,325 +1,440 @@
 /* ==========================================================================
-   SJCCC PROSPECTUS — GRID & SECTION CARDS
+   SJCCC PROSPECTUS — GRID, SECTION CARDS, DETAILS & USER SETTINGS
    ========================================================================== */
 
-/* Responsive Grid Layout */
-.prospectus-grid {
+/* 1. Responsive 12-Column Prospectus Grid & Spotlight Cards */
+.grid {
     display: grid;
-    grid-template-columns: repeat(12, 1fr);
-    gap: var(--space-grid-gap, 1.25rem);
-    padding: var(--space-doc-pad-y, 1.5rem) var(--space-doc-pad-x, 1.5rem);
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 20px;
 }
 
-.col-4  { grid-column: span 4; }
-.col-5  { grid-column: span 5; }
-.col-3  { grid-column: span 3; }
-.col-6  { grid-column: span 6; }
-.col-7  { grid-column: span 7; }
-.col-8  { grid-column: span 8; }
-.col-12 { grid-column: span 12; }
-
-/* Section Cards – Elevated & Compact Institutional Folio Cards */
-.section-card {
-    background: var(--bg-card);
-    border-radius: var(--radius-md, 10px);
-    border: 1px solid var(--border-card);
-    padding: var(--space-card-pad, 1.25rem);
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
-    transition: var(--transition-smooth);
+.card {
     position: relative;
+    grid-column: span 12;
     overflow: hidden;
-    backdrop-filter: blur(4px);
-    display: flex;
-    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    box-shadow: var(--shadow);
+    transition: translate .6s var(--ease), box-shadow .5s, border-color .4s, background-color .4s;
 }
 
-.section-card[id],
+.card[id],
 footer[id] {
-    scroll-margin-top: calc(var(--header-height, 64px) + 1rem);
+    scroll-margin-top: calc(80px + var(--st));
 }
 
-.section-card::before {
-    content: '';
+.card:hover {
+    translate: 0 -5px;
+    box-shadow: var(--shadow-hover, 0 22px 50px rgba(8, 22, 41, .16));
+    border-color: rgba(212, 175, 55, .6);
+}
+
+/* Pointer spotlight glow tracked via --mx and --my */
+.card::before {
+    content: "";
     position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
     opacity: 0;
-    transition: opacity 0.5s ease;
+    transition: opacity .5s;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0), rgba(212, 175, 55, .16), transparent 62%);
 }
 
-.section-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-hover);
-    border-color: var(--gold);
-}
-
-.section-card:hover::before {
+.card:hover::before {
     opacity: 1;
 }
 
-.section-card p {
-    color: var(--text-muted);
-    font-size: var(--text-doc-body, clamp(0.76rem, 0.72rem + 0.3vw, 0.92rem));
-    line-height: var(--text-doc-line-height, clamp(1.32, 1.28 + 0.2vw, 1.48));
-    margin-bottom: clamp(0.25rem, 0.8vw, 0.45rem);
+.card > * {
+    position: relative;
+    z-index: 1;
 }
 
-.section-card p:last-child {
+.c12 {
+    grid-column: 1 / -1;
+}
+
+/* 2. Card Header Banner, Animated Gold Rule & Diamond Marker */
+.ch {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 15px 20px;
+    background: linear-gradient(100deg, var(--navy-deep), var(--navy));
+}
+
+.ch::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--gold), #fff3b8, var(--gold));
+    transition: transform 1.2s var(--ease) .25s;
+}
+
+.js .ch::after {
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+}
+
+.js .reveal.in .ch::after {
+    transform: none;
+}
+
+.mk {
+    flex: none;
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    transition: transform .7s var(--ease);
+}
+
+.card:hover .mk {
+    transform: rotate(225deg) scale(1.25);
+}
+
+.ch h2 {
+    margin: 0;
+    color: var(--text-light, #ffffff);
+    font: 700 17px/1.25 var(--serif);
+    letter-spacing: .02em;
+}
+
+.danger h2 {
+    color: #fecaca;
+}
+
+.alt h2 {
+    color: var(--sj-gold-200, #fef3c7);
+}
+
+/* 3. Card Body Typography, Accents & Diamond Bulleted Lists */
+.cb {
+    padding: 20px;
+    font-size: 14.5px;
+}
+
+.cb p {
+    margin: 0 0 10px;
+}
+
+.cb p:last-child {
     margin-bottom: 0;
 }
 
-/* Normalize explicit <br> tags between paragraphs inside cards to eliminate giant gaps */
-.section-card br {
-    content: "";
-    display: block;
-    margin-top: clamp(0.12rem, 0.4vw, 0.25rem);
-}
-
-.card-content {
-    flex: 1;
-}
-
-/* Section Headers — Dignified Compact Institutional Pills */
-.section-header,
-h2.section-header {
-    background: var(--deep-blue);
-    color: var(--text-light);
-    padding: clamp(0.3rem, 0.8vw, 0.45rem) clamp(0.65rem, 1.6vw, 1.05rem);
-    border-radius: 50px;
-    font-size: clamp(0.74rem, 0.70rem + 0.35vw, 0.92rem);
+.ac {
+    color: var(--ink);
     font-weight: 700;
-    letter-spacing: clamp(0.3px, 0.1vw, 0.5px);
-    margin-top: 0;
-    margin-bottom: var(--space-header-mb, clamp(0.5rem, 1.2vw, 1rem));
-    line-height: clamp(1.18, 1.2, 1.25);
+}
+
+.mut {
+    color: var(--muted);
+}
+
+.dg {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+hr {
+    border: 0;
+    border-top: 1px solid var(--border);
+    margin: 14px 0;
+}
+
+.il {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.il li {
+    position: relative;
+    padding-left: 22px;
+}
+
+.il li + li {
+    margin-top: 7px;
+}
+
+.il li::before {
+    content: "";
+    position: absolute;
+    left: 3px;
+    top: .62em;
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+    background: var(--gold);
+    transform: rotate(45deg);
+    transition: transform .4s var(--ease);
+}
+
+.il li:hover::before {
+    transform: rotate(225deg) scale(1.4);
+}
+
+.il--spaced {
+    margin-bottom: 16px;
+}
+
+.sh {
+    margin: 0 0 8px;
+    font: 700 15px var(--serif);
+    color: var(--ink);
+}
+
+/* 4. Attire Split Panels, Inset Boxes & Separators */
+.split {
+    display: grid;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+.box {
+    padding: 14px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    transition: translate .4s var(--ease), border-color .3s, background-color .4s;
+}
+
+.box:hover {
+    translate: 0 -3px;
+    border-color: rgba(212, 175, 55, .6);
+}
+
+.sep {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.sep i {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+}
+
+.sep b {
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(212, 175, 55, .5);
+    background: var(--gold-soft);
+    color: var(--ink);
+    font-size: 11px;
+    letter-spacing: .08em;
+}
+
+/* 5. Sports Houses Swatches, Alerts & Callouts */
+.houses {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.houses span {
     display: inline-flex;
     align-items: center;
-    gap: clamp(0.35rem, 0.8vw, 0.55rem);
-    border-bottom: 2.5px solid var(--gold);
-    transition: var(--transition-bounce);
-}
-
-.section-header-outer {
-    width: 100%;
-    align-items: center;
-    display: flex;
-    justify-content: center;
-}
-
-.section-header.alt-header { background: var(--royal-blue); }
-.section-header.danger-header { background: var(--accent-red); }
-
-.section-card:hover .section-header {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
-}
-
-.section-card:hover .section-header .bi {
-    transform: scale(1.15) rotate(-6deg);
-    color: var(--gold-light);
-}
-
-/* Sub-headings & Detail Panels */
-.uniform-split {
-    display: flex;
-    gap: clamp(0.35rem, 1.2vw, 0.9rem);
-}
-
-.uniform-gender {
-    flex: 1;
-    background: rgba(201, 162, 41, 0.04);
-    padding: clamp(0.55rem, 1.2vw, 0.85rem) clamp(0.6rem, 1.5vw, 1rem);
-    border-radius: var(--radius-md, 10px);
-    border: 1px dashed var(--border-soft);
-    transition: var(--transition-smooth);
-}
-
-.uniform-gender:hover {
-    background: rgba(201, 162, 41, 0.08);
-    border-style: solid;
-}
-
-.uniform-gender h4,
-.uniform-gender h3,
-.uniform-subheading {
-    color: var(--royal-blue);
-    margin-top: 0;
-    margin-bottom: clamp(0.25rem, 0.8vw, 0.55rem);
-    font-size: clamp(0.80rem, 0.76rem + 0.3vw, 0.96rem);
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(212, 175, 55, .4);
+    font-size: 13px;
     font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: clamp(0.25rem, 0.6vw, 0.45rem);
-    line-height: clamp(1.2, 1.25, 1.3);
 }
 
-body.dark-mode .uniform-gender h4,
-body.dark-mode .uniform-gender h3,
-body.dark-mode .uniform-subheading {
-    color: var(--gold-light);
+.houses i {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, .25);
+    animation: none;
 }
 
-.rules-subheading {
-    color: var(--text-main);
-    margin-top: clamp(0.4rem, 1vw, 0.75rem);
-    margin-bottom: clamp(0.2rem, 0.6vw, 0.35rem);
-    font-size: clamp(0.82rem, 0.78rem + 0.3vw, 0.95rem);
-    font-weight: 700;
-    display: flex;
-    align-items: center;
-    gap: clamp(0.25rem, 0.6vw, 0.45rem);
-    line-height: clamp(1.2, 1.25, 1.3);
+.houses .swatch-white {
+    background: #ffffff;
 }
 
-.info-title {
-    font-size: clamp(0.80rem, 0.76rem + 0.3vw, 0.92rem);
-    font-weight: 700;
-    color: var(--text-main);
-    margin-top: 0;
-    margin-bottom: clamp(0.2rem, 0.6vw, 0.35rem);
-    display: flex;
-    align-items: center;
-    gap: clamp(0.25rem, 0.6vw, 0.45rem);
-    line-height: clamp(1.2, 1.25, 1.3);
+.houses .swatch-yellow {
+    background: #facc15;
 }
 
-/* 3-Column Layout for Info Blocks (Balances Health & Finance with Important Dates) */
-.grid-3-cols {
+.houses .swatch-red {
+    background: #dc2626;
+}
+
+.houses .swatch-green {
+    background: #16a34a;
+}
+
+.alert {
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-bd);
+    font-size: 14px;
+}
+
+.callout {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(212, 175, 55, .45);
+    border-left: 4px solid var(--gold);
+    font-size: 14px;
+}
+
+/* 6. Health & Finance 3-Column Group, Calendar Tiles & Signature */
+.g3 {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: clamp(0.45rem, 1.2vw, 0.85rem);
+    gap: 14px;
 }
 
-.grid-3-cols .info-block {
-    background: rgba(201, 162, 41, 0.03);
-    border: 1px solid var(--border-card);
-    border-radius: var(--radius-md, 10px);
-    padding: clamp(0.55rem, 1.2vw, 0.75rem) clamp(0.6rem, 1.4vw, 0.85rem);
+.dates {
+    display: grid;
+    gap: 14px;
+    padding: 20px;
 }
 
-.principal-signature {
+.date {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    border-left: 4px solid var(--gold);
+}
+
+.tile {
+    flex: none;
+    width: 78px;
+    overflow: hidden;
     text-align: center;
-    color: var(--royal-blue);
-    font-size: clamp(0.92rem, 0.85rem + 0.5vw, 1.1rem);
-    margin-top: clamp(0.65rem, 1.6vw, 1.2rem);
-    font-weight: 600;
-    font-family: var(--font-serif);
-    line-height: clamp(1.24, 1.28, 1.35);
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    font-family: var(--serif);
 }
 
-body.dark-mode .principal-signature {
-    color: var(--gold-light);
+.tile i {
+    display: block;
+    padding: 4px 0;
+    background: var(--navy);
+    color: var(--gold);
+    font: 800 10px var(--font-sans);
+    font-style: normal;
+    letter-spacing: .08em;
 }
 
-.info-block p {
-    font-size: clamp(0.76rem, 0.72rem + 0.3vw, 0.88rem);
-    line-height: clamp(1.32, 1.28 + 0.2vw, 1.44);
-    margin-bottom: clamp(0.2rem, 0.5vw, 0.35rem);
+.tile b {
+    display: block;
+    font-size: 30px;
+    line-height: 1.35;
+    color: var(--ink);
 }
 
-/* Icon Lists — Compact Institutional Style */
-.icon-list {
-    list-style: none;
-    padding: 0;
+.date p {
     margin: 0;
 }
 
-.icon-list li {
-    position: relative;
-    padding-left: clamp(1.1rem, 2.4vw, 1.35rem);
-    margin-bottom: clamp(0.2rem, 0.6vw, 0.35rem);
-    color: var(--text-muted);
-    font-size: var(--text-doc-body, clamp(0.76rem, 0.72rem + 0.3vw, 0.90rem));
-    line-height: clamp(1.32, 1.28 + 0.2vw, 1.42);
-    transition: var(--transition-smooth);
+.sign {
+    margin: 0;
+    padding: 0 20px 22px;
+    text-align: right;
+    font: italic 16px/1.5 var(--serif);
+    color: var(--ink);
 }
 
-.icon-list li:last-child {
-    margin-bottom: 0;
+.sign span {
+    display: inline-block;
+    padding-top: 8px;
+    border-top: 2px solid var(--gold);
 }
 
-.icon-list li::before {
-    content: "→";
-    position: absolute;
-    left: 0;
-    color: var(--gold);
+/* 7. User Settings Elastic Push Notification Toggle */
+.setting-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.setting-title {
+    margin: 0 0 4px;
     font-weight: 700;
-    font-size: 0.85rem;
-    transition: var(--transition-bounce);
+    font-size: 15px;
 }
 
-.icon-list li:hover {
-    color: var(--text-main);
-    transform: translateX(3px);
+.setting-desc {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--muted);
 }
 
-.icon-list li:hover::before {
+.toggle-switch {
+    position: relative;
+    flex: none;
+    width: 56px;
+    height: 32px;
+}
+
+.toggle-switch input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+
+.toggle-slider {
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
+    background: var(--border);
+    transition: background .3s;
+}
+
+.toggle-slider::before {
+    content: "";
+    position: absolute;
     left: 4px;
-    color: var(--gold-light);
+    bottom: 4px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, .25);
+    transition: transform .45s var(--ease), width .25s, background .3s;
 }
 
-/* Dividers & Alerts */
-.divider {
-    border: none;
-    border-top: 1px dashed var(--border-soft);
-    margin: clamp(0.4rem, 1vw, 0.75rem) 0;
+.toggle-switch input:checked + .toggle-slider {
+    background: var(--gold);
 }
 
-.alert-box {
-    padding: clamp(0.42rem, 1vw, 0.65rem) clamp(0.6rem, 1.4vw, 0.85rem);
-    border-radius: var(--radius-md, 10px);
-    font-size: clamp(0.74rem, 0.70rem + 0.25vw, 0.86rem);
-    line-height: clamp(1.32, 1.28 + 0.2vw, 1.42);
-    margin-bottom: clamp(0.45rem, 1.2vw, 0.8rem);
+.toggle-switch input:checked + .toggle-slider::before {
+    transform: translateX(24px);
+    background: var(--navy-deep);
 }
 
-.alert-warning {
-    background: rgba(201, 162, 41, 0.08);
-    border: 1px solid var(--border-soft);
-    color: var(--text-main);
+.toggle-switch input:active + .toggle-slider::before {
+    width: 30px;
 }
 
-.alert-text {
-    color: var(--accent-red);
-    font-weight: 600;
-    font-size: clamp(0.72rem, 0.68rem + 0.25vw, 0.84rem);
-    line-height: clamp(1.32, 1.28 + 0.2vw, 1.40);
-    margin-top: clamp(0.4rem, 1vw, 0.75rem);
-    display: flex;
-    align-items: flex-start;
-    gap: clamp(0.35rem, 0.8vw, 0.5rem);
-    padding: clamp(0.2rem, 0.5vw, 0.4rem) 0;
+.toggle-switch input:checked:active + .toggle-slider::before {
+    transform: translateX(18px);
 }
-
-body.dark-mode .alert-text {
-    color: #ff7b7b;
-}
-
-/* Dates Grid Component */
-.dates-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: clamp(0.45rem, 1.2vw, 1rem);
-}
-
-.date-block {
-    flex: 1;
-    min-width: 160px;
-    background: rgba(201, 162, 41, 0.03);
-    border: 1px solid var(--border-card);
-    border-radius: var(--radius-md, 10px);
-    padding: clamp(0.55rem, 1.2vw, 0.75rem) clamp(0.6rem, 1.4vw, 0.85rem);
-}
-
-/* Department Program Lists */
-.offers-list {
-    margin-bottom: clamp(0.3rem, 0.8vw, 0.5rem);
-}
-
-.tech-depts-list {
-    margin-bottom: clamp(0.2rem, 0.6vw, 0.35rem);
-}
-

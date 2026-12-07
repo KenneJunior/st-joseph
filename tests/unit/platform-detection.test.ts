@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     isApplePlatform,
+    isNativeAppShell,
     detectPlatform,
     getCalendarExportGuidance,
     getNotificationPermissionGuidance,
@@ -262,6 +263,12 @@ describe('Enhanced Platform & Browser Detection (detectPlatform)', () => {
         const androidWv = 'Mozilla/5.0 (Linux; U; Android 13; en-us; SM-A536B Build/TP1A.220624.014; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/119.0.6045.163 Mobile Safari/537.36';
         const wvInfo = detectPlatform({ userAgent: androidWv, platform: 'Linux armv81', maxTouchPoints: 5 });
         expect(wvInfo.isInAppBrowser).toBe(true);
+
+        const sjcccNativeUa = `${androidWv} SJCCC-Native-Android`;
+        expect(isNativeAppShell(sjcccNativeUa)).toBe(true);
+        const nativeInfo = detectPlatform({ userAgent: sjcccNativeUa, platform: 'Linux armv81', maxTouchPoints: 5 });
+        expect(nativeInfo.os).toBe('android');
+        expect(nativeInfo.isInAppBrowser).toBe(false);
     });
 
     it('gracefully handles empty or undefined navigators', () => {
@@ -326,6 +333,20 @@ describe('Calendar Platform Guidance Generation (getCalendarExportGuidance)', ()
         expect(guidance.hasInAppRestriction).toBe(true);
         expect(guidance.instructions).toContain('Open in Browser');
         expect(guidance.instructions).toContain('Google Calendar');
+    });
+
+    it('excludes the SJCCC-Native-Android WebView shell from restricted in-app browser warnings', () => {
+        const nativeUa = 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/123.0.6312.80 Mobile Safari/537.36 SJCCC-Native-Android';
+        const info = detectPlatform({
+            userAgent: nativeUa,
+            platform: 'Linux armv81',
+            maxTouchPoints: 5,
+        });
+
+        const guidance = getCalendarExportGuidance(info, 'Solemn Feast of St. Joseph');
+        expect(guidance.hasInAppRestriction).toBe(false);
+        expect(guidance.instructions).not.toContain('Open in Browser');
+        expect(guidance.suggestedApp).toContain('Google Calendar');
     });
 });
 

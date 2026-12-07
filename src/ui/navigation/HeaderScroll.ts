@@ -48,6 +48,7 @@ export class HeaderScroll {
     // Cached layout geometry and blur progress to eliminate forced reflows during scrolling
     private cachedHeaderHeight: number = 0;
     private cachedBlurProgress: number = 0;
+    private cachedBlurIntensity: number | null = null;
     private resizeObserver: ResizeObserver | null = null;
     private dockTransitionTimer: number | null = null;
 
@@ -297,6 +298,9 @@ export class HeaderScroll {
         if (!this.ticking) {
             this.ticking = true;
             window.requestAnimationFrame(() => {
+                // Read layout threshold before performing any DOM writes in this frame
+                const blurStartScrollY = this.getBlurStartScrollY();
+
                 // Progressive blur & glass state: add/remove .scrolled class with hysteresis
                 // Activating at 70px, deactivating at 50px to eliminate boundary flickering
                 const isCurrentlyScrolled = this.header.classList.contains('scrolled');
@@ -309,25 +313,43 @@ export class HeaderScroll {
                 }
 
                 // Continuous Progressive Blur:
-                // Tracks continuous blur progression over BLUR_RAMP_DISTANCE_PX (150px) using quantized steps (0.05)
-                // to eliminate layout reflows and micro-jitter while providing fluid scroll-depth blur.
-                if (this.lastScrollY <= 0) {
+                // Starts incrementing only after scrolling past Home (#heroSection / #about) into #academics,
+                // ramping over BLUR_RAMP_DISTANCE_PX (150px) in quantized steps (0.05).
+                const effectiveScroll = this.lastScrollY - blurStartScrollY;
+                const rawProgress = effectiveScroll > 0
+                    ? Math.min(1, effectiveScroll / HeaderScroll.BLUR_RAMP_DISTANCE_PX)
+                    : 0;
+                const quantizedProgress = Math.round(rawProgress * 20) / 20;
+
+                if (quantizedProgress <= 0) {
                     if (this.cachedBlurProgress !== 0) {
                         this.cachedBlurProgress = 0;
                         this.header.style.removeProperty('--header-blur-progress');
+                    }
+
+                    // Prevent #mainHeader.scrolled CSS fallback (8px) from jumping blur before #academics
+                    if (shouldBeScrolled) {
+                        if (this.cachedBlurIntensity !== HeaderScroll.MIN_BLUR_PX) {
+                            this.cachedBlurIntensity = HeaderScroll.MIN_BLUR_PX;
+                            this.header.style.setProperty('--blur-intensity', `${HeaderScroll.MIN_BLUR_PX}px`);
+                        }
+                    } else if (this.cachedBlurIntensity !== null) {
+                        this.cachedBlurIntensity = null;
                         this.header.style.removeProperty('--blur-intensity');
                     }
                 } else {
-                    const rawProgress = Math.min(1, Math.max(0, this.lastScrollY / HeaderScroll.BLUR_RAMP_DISTANCE_PX));
-                    const quantizedProgress = Math.round(rawProgress * 20) / 20;
                     if (this.cachedBlurProgress !== quantizedProgress) {
                         this.cachedBlurProgress = quantizedProgress;
                         this.header.style.setProperty('--header-blur-progress', quantizedProgress.toFixed(2));
-                        // Continuous dynamic blur ramp: faint at beginning (3px) and gently increases to at most 8px
-                        const dynamicBlur = Math.round(
-                            HeaderScroll.MIN_BLUR_PX +
-                            (HeaderScroll.MAX_BLUR_PX - HeaderScroll.MIN_BLUR_PX) * quantizedProgress
-                        );
+                    }
+
+                    // Continuous dynamic blur ramp: faint at beginning (3px) and gently increases to at most 8px
+                    const dynamicBlur = Math.round(
+                        HeaderScroll.MIN_BLUR_PX +
+                        (HeaderScroll.MAX_BLUR_PX - HeaderScroll.MIN_BLUR_PX) * quantizedProgress
+                    );
+                    if (this.cachedBlurIntensity !== dynamicBlur) {
+                        this.cachedBlurIntensity = dynamicBlur;
                         this.header.style.setProperty('--blur-intensity', `${dynamicBlur}px`);
                     }
                 }
@@ -365,6 +387,27 @@ export class HeaderScroll {
             });
         }
     };
+
+    /**
+     * Resolves the scrollY threshold where the user has scrolled past Home
+     * (#heroSection / #about) and reached the Academics section (#academics).
+     * Falls back to 0 if #academics is not present in the document.
+     */
+    private getBlurStartScrollY(): number {
+        const academicsEl = document.getElementById('academics');
+        if (!academicsEl) return 0;
+
+        const headerHeight = this.cachedHeaderHeight || Math.round(this.header.offsetHeight) || 80;
+        const rect = typeof academicsEl.getBoundingClientRect === 'function'
+            ? academicsEl.getBoundingClientRect()
+            : null;
+
+        const academicsDocTop = rect && (rect.top !== 0 || rect.bottom !== 0 || rect.height !== 0)
+            ? rect.top + this.lastScrollY
+            : (academicsEl.offsetTop ?? 0);
+
+        return Math.max(0, Math.round(academicsDocTop - headerHeight));
+    }
 
     /**
      * Synchronizes cached header height and sets --header-height
@@ -408,6 +451,8 @@ export class HeaderScroll {
             this.bottomBar.removeEventListener('transitionend', this.onBottomBarTransitionEnd);
             this.bottomBar.classList.remove('bottom-bar--expanding', 'bottom-bar--collapsing');
         }
+        this.cachedBlurProgress = 0;
+        this.cachedBlurIntensity = null;
         this.header?.style?.removeProperty?.('--header-blur-progress');
         this.header?.style?.removeProperty?.('--blur-intensity');
     }

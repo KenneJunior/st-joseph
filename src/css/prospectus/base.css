@@ -3,74 +3,61 @@
    ========================================================================== */
 
 * {
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
 }
 
 html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(80px + var(--st));
     -webkit-text-size-adjust: 100%;
     -ms-text-size-adjust: 100%;
 }
 
 body {
-    background: var(--bg-main);
-    color: var(--text-main);
+    margin: 0;
     font-family: var(--font-sans);
-    min-height: 100vh;
-    justify-content: center;
-    align-items: flex-start;
-    padding: 0;
-    padding-top: calc(var(--header-height, 64px) + var(--safe-area-top, env(safe-area-inset-top, 0px)));
-    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.65;
+    padding-bottom: calc(96px + var(--sb));
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background 0.8s ease, color 0.8s ease;
-    overflow-x: clip;
+    transition: background-color .4s, color .4s;
 }
 
-/* Bootstrap Icons Seamless Integration */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(55vmax 45vmax at 8% 4%, rgba(212, 175, 55, .1), transparent 60%),
+        radial-gradient(50vmax 45vmax at 96% 48%, rgba(26, 59, 100, .14), transparent 60%);
+}
+
+a {
+    color: inherit;
+}
+
+/* Main Document Content Frame */
+.container,
+.prospectus-container {
+    max-width: var(--doc-visual-width, 1240px);
+    margin: 0 auto;
+    padding: 0 14px 24px;
+}
+
+/* Bootstrap Icons Integration (used in shared Offline & SW Update popups) */
 .bi {
     display: inline-block;
     vertical-align: -0.125em;
     fill: currentColor;
-    transition: var(--transition-bounce);
 }
 
-/* Master Container – Glass Morphism Elevation & Controlled Folio Geometry */
-.prospectus-container {
-    max-width: var(--prospectus-max-width, 1480px);
-    width: 100%;
-    zoom: var(--prospectus-zoom, 1);
-    background: var(--bg-container);
-    backdrop-filter: var(--backdrop-blur);
-    -webkit-backdrop-filter: var(--backdrop-blur);
-    box-shadow: var(--shadow-main);
-    border: 1px solid var(--border-soft);
-    border-radius: var(--radius-lg);
-    overflow: hidden;
-    transition: var(--transition-smooth), backdrop-filter 0.8s ease, zoom 0.3s ease;
-    animation: containerReveal 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    margin: 1.25rem auto 2.5rem auto;
-}
-
-@media (max-width: 768px) {
-    .prospectus-container {
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
-    }
-}
-
-/* Focus Visibility & Accessibility */
+/* Focus Visibility & Keyboard Accessibility */
 :focus-visible {
-    outline: 2px solid var(--color-brand-accent, #C9A229);
-    outline-offset: 2px;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible {
-    outline: 2px solid var(--color-brand-accent, #C9A229);
-    outline-offset: 2px;
+    outline: 3px solid var(--gold);
+    outline-offset: 3px;
 }

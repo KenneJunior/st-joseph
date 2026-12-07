@@ -1,116 +1,74 @@
 /* ==========================================================================
-   SJCCC PROSPECTUS — FOOTER & NOTICES (Compact Institutional Summary)
+   SJCCC PROSPECTUS — FOOTER CONTACTS, NOTICES & INSTITUTIONAL STRIP
    ========================================================================== */
 
-.prospectus-footer {
-    background: linear-gradient(135deg, #07182e, #0a1f3c);
-    border-top: 3.5px solid var(--gold);
-    color: var(--text-light);
-    padding: clamp(1rem, 2.5vw, 1.8rem) clamp(0.75rem, 2vw, 1.6rem) clamp(0.85rem, 2vw, 1.4rem);
-}
-
-.footer-top-grid {
+.foot {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: clamp(0.65rem, 1.5vw, 1.25rem);
-    margin-bottom: clamp(0.75rem, 1.8vw, 1.4rem);
-}
-
-.footer-card {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: var(--radius-md, 10px);
-    padding: clamp(0.75rem, 1.6vw, 1.25rem) clamp(0.8rem, 1.8vw, 1.35rem);
-    transition: var(--transition-smooth);
-    backdrop-filter: blur(8px);
-}
-
-.footer-card:hover {
-    background: rgba(255, 255, 255, 0.07);
-    border-color: var(--gold-light);
-    transform: translateY(-3px);
-}
-
-.footer-card h3,
-.footer-card h2,
-.footer-heading {
-    font-size: clamp(0.88rem, 0.82rem + 0.4vw, 1.15rem);
-    color: var(--gold-light);
-    margin-top: 0;
-    margin-bottom: clamp(0.45rem, 1vw, 0.85rem);
-    display: flex;
-    align-items: center;
-    gap: clamp(0.35rem, 0.8vw, 0.55rem);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.15);
-    padding-bottom: clamp(0.25rem, 0.6vw, 0.45rem);
+    gap: 18px;
+    margin-top: 18px;
 }
 
 .highlight-text {
-    color: var(--gold-light);
-    font-size: clamp(0.75rem, 0.72rem + 0.25vw, 0.88rem);
-    margin-bottom: clamp(0.4rem, 0.8vw, 0.65rem);
-    font-style: italic;
+    margin: 0 0 12px;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--ink);
 }
 
-.glass-notice-box {
-    background: rgba(201, 162, 41, 0.06);
-    border: 1px solid rgba(201, 162, 41, 0.25);
-    border-radius: var(--radius-md, 10px);
-    padding: clamp(0.55rem, 1.2vw, 0.85rem) clamp(0.65rem, 1.4vw, 1rem);
-    margin-top: clamp(0.45rem, 1vw, 0.75rem);
-}
-
-.glass-notice-box p {
-    margin-bottom: clamp(0.28rem, 0.6vw, 0.5rem);
-    font-size: clamp(0.74rem, 0.70rem + 0.25vw, 0.86rem);
-    line-height: clamp(1.32, 1.28 + 0.2vw, 1.44);
-}
-
-.glass-notice-box p:last-child {
-    margin-bottom: 0;
-}
-
-.icon-gold {
-    color: var(--gold);
-    margin-right: 0.35rem;
-}
-
-.contact-link-list {
+.links {
     list-style: none;
+    margin: 0;
     padding: 0;
+    display: grid;
+    gap: 8px;
+}
+
+.links a,
+.addr {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    background: var(--alt);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    word-break: break-word;
+    transition: translate .4s var(--ease), border-color .3s, background-color .3s;
+}
+
+.links a:hover {
+    translate: 6px 0;
+    border-color: var(--gold);
+    background: var(--gold-soft);
+}
+
+.glass {
+    display: grid;
+    gap: 8px;
+    margin-top: 14px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: var(--gold-soft);
+    border: 1px solid rgba(212, 175, 55, .4);
+    font-size: 13.5px;
+}
+
+.glass p {
     margin: 0;
 }
 
-.contact-link-list li {
-    margin-bottom: clamp(0.25rem, 0.6vw, 0.45rem);
-}
-
-.contact-link-list li:last-child {
-    margin-bottom: 0;
-}
-
-.contact-link-list a {
-    color: #d1cfc4;
-    text-decoration: none;
-    display: inline-flex;
-    align-items: center;
-    gap: clamp(0.4rem, 0.8vw, 0.65rem);
-    transition: var(--transition-smooth);
-    font-size: clamp(0.76rem, 0.72rem + 0.25vw, 0.88rem);
-    line-height: clamp(1.26, 1.28 + 0.15vw, 1.35);
-}
-
-.contact-link-list a:hover {
-    color: var(--gold);
-    transform: translateX(4px);
-}
-
-.bottom-strip {
+.strip {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border-radius: 14px;
     text-align: center;
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    padding-top: clamp(0.65rem, 1.2vw, 1rem);
-    font-size: clamp(0.56rem, 0.52rem + 0.3vw, 0.8rem);
-    color: var(--gold-light);
-    letter-spacing: clamp(0.5px, 0.1vw, 1.2px);
-    font-weight: 600;
+    font-weight: 700;
+    font-size: 12.5px;
+    letter-spacing: .06em;
+    color: var(--gold);
+    background: linear-gradient(90deg, var(--navy-deep), var(--navy), var(--navy-deep));
+    border: 1px solid rgba(212, 175, 55, .4);
 }

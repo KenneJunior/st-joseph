@@ -69,6 +69,18 @@ export interface AnnouncementBarOptions {
      */
     enableNewNoticePulse?: boolean;
     /**
+     * Base speed multiplier for the rotating news ticker (default: 1).
+     */
+    tickerSpeed?: number;
+    /**
+     * Ticker speed multiplier while user interacts with the bar via hover/focus/tap (default: 0.4).
+     */
+    interactionTickerSpeed?: number;
+    /**
+     * Ticker speed multiplier while the bar is expanded via Read more (default: 0.35).
+     */
+    expandedTickerSpeed?: number;
+    /**
      * Callback fired when user dismisses the announcement bar
      */
     onDismiss?: () => void;
@@ -88,6 +100,10 @@ interface StoredDismissalRecord {
 }
 
 export class AnnouncementBar {
+    public static readonly DEFAULT_TICKER_SPEED = 1;
+    public static readonly INTERACTION_TICKER_SPEED = 0.4;
+    public static readonly EXPANDED_TICKER_SPEED = 0.35;
+
     private readonly bar: HTMLElement | null;
     private readonly closeBtn: HTMLButtonElement | null;
     private readonly header: HTMLElement | null;
@@ -100,6 +116,9 @@ export class AnnouncementBar {
     private readonly announcementId: string;
     private readonly publishedTimestamp: number;
     private readonly enableNewNoticePulse: boolean;
+    private readonly baseTickerSpeed: number;
+    private readonly interactionTickerSpeed: number;
+    private readonly expandedTickerSpeed: number;
     private currentPriority: AnnouncementPriority;
     private readonly onDismiss?: () => void;
     private readonly onShow?: () => void;
@@ -108,10 +127,23 @@ export class AnnouncementBar {
     private pastModal: PastAnnouncementsModal | null = null;
     private resizeObserver: ResizeObserver | null = null;
     private rAFId: number | null = null;
+    private tickerProgressRafId: number | null = null;
     private dismissTimer: ReturnType<typeof setTimeout> | null = null;
     private isCurrentlyDismissed = false;
     private isExpanded = false;
     private isRead = false;
+    private isControlsRevealed = false;
+    private isPointerInteracting = false;
+    private isFocusInteracting = false;
+    private isProgressHovered = false;
+    private customTickerSpeed: number | null = null;
+    private currentTickerSpeed = AnnouncementBar.DEFAULT_TICKER_SPEED;
+    private baseTickerDurationSeconds = 26;
+    private tickerProgress = 0;
+    private lastProgressTimestamp: number | null = null;
+    private tickerTrackEl: HTMLElement | null = null;
+    private progressTrackEl: HTMLElement | null = null;
+    private progressFillEl: HTMLElement | null = null;
     private unsubscribeState?: () => void;
     private unsubscribeNoticeRead?: () => void;
 
@@ -120,6 +152,15 @@ export class AnnouncementBar {
     private readonly boundKeydown = (e: KeyboardEvent) => this.handleKeydown(e);
     private readonly boundToggleReadMore = () => this.toggleReadMore();
     private readonly boundToggleMarkAsRead = () => this.toggleMarkAsRead();
+    private readonly boundBarTap = (e: Event) => this.handleBarTap(e);
+    private readonly boundOutsidePointer = (e: Event) => this.handleOutsidePointer(e);
+    private readonly boundBarMouseEnter = () => this.handlePointerInteraction(true);
+    private readonly boundBarMouseLeave = () => this.handlePointerInteraction(false);
+    private readonly boundBarFocusIn = () => this.handleFocusInteraction(true);
+    private readonly boundBarFocusOut = (e: FocusEvent) => this.handleFocusOut(e);
+    private readonly boundProgressMouseEnter = () => this.handleProgressHover(true);
+    private readonly boundProgressMouseLeave = () => this.handleProgressHover(false);
+    private readonly boundTickProgress = (ts: number) => this.tickProgress(ts);
 
     constructor(options: AnnouncementBarOptions) {
         this.bar = document.querySelector(options.barSelector);
@@ -163,6 +204,12 @@ export class AnnouncementBar {
         const priorityFromAttr = this.bar?.getAttribute('data-priority') as AnnouncementPriority | null;
         this.currentPriority = options.priority || priorityFromAttr || 'important';
 
+        // Ticker speed configuration
+        this.baseTickerSpeed = this.sanitizeSpeed(options.tickerSpeed ?? AnnouncementBar.DEFAULT_TICKER_SPEED);
+        this.interactionTickerSpeed = this.sanitizeSpeed(options.interactionTickerSpeed ?? AnnouncementBar.INTERACTION_TICKER_SPEED);
+        this.expandedTickerSpeed = this.sanitizeSpeed(options.expandedTickerSpeed ?? AnnouncementBar.EXPANDED_TICKER_SPEED);
+        this.currentTickerSpeed = this.baseTickerSpeed;
+
         // Convert days to milliseconds (Default: 30 days)
         const days = options.dismissForDays ?? 30;
         this.dismissDurationMs = days * 24 * 60 * 60 * 1000;
@@ -178,6 +225,7 @@ export class AnnouncementBar {
     }
 
     private init(): void {
+        this.ensureProgressElements();
         const isDismissed = this.checkIfDismissed();
 
         if (isDismissed) {
@@ -202,6 +250,9 @@ export class AnnouncementBar {
                 }
             }
         });
+
+        // Set up seamless TV-broadcast scrolling ticker track
+        this.setupBroadcastTicker();
 
         // Apply initial visual priority
         this.setPriority(this.currentPriority);
@@ -314,13 +365,348 @@ export class AnnouncementBar {
         this.bar?.addEventListener('keydown', this.boundKeydown);
         this.toggleBtn?.addEventListener('click', this.boundToggleReadMore);
         this.markReadBtn?.addEventListener('click', this.boundToggleMarkAsRead);
+        this.bar?.addEventListener('click', this.boundBarTap);
+        this.bar?.addEventListener('mouseenter', this.boundBarMouseEnter);
+        this.bar?.addEventListener('mouseleave', this.boundBarMouseLeave);
+        this.bar?.addEventListener('focusin', this.boundBarFocusIn);
+        this.bar?.addEventListener('focusout', this.boundBarFocusOut);
+        this.progressTrackEl?.addEventListener('mouseenter', this.boundProgressMouseEnter);
+        this.progressTrackEl?.addEventListener('mouseleave', this.boundProgressMouseLeave);
+        document.addEventListener('pointerdown', this.boundOutsidePointer);
     }
 
     private handleKeydown(e: KeyboardEvent): void {
         if (e.key === 'Escape') {
             e.preventDefault();
+            if (this.isExpanded) {
+                this.toggleReadMore(false);
+                return;
+            }
+            if (this.isControlsRevealed) {
+                this.setControlsRevealed(false);
+                return;
+            }
             this.dismiss();
         }
+    }
+
+    private handleBarTap(e: Event): void {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        // Let interactive buttons handle their own clicks without toggling wrapper reveal
+        if (target.closest('button, a, input, [role="button"]')) return;
+        this.setControlsRevealed(!this.isControlsRevealed);
+    }
+
+    private handleOutsidePointer(e: Event): void {
+        if (!this.bar || !this.isControlsRevealed || this.isExpanded) return;
+        const target = e.target as Node | null;
+        if (target && !this.bar.contains(target)) {
+            this.setControlsRevealed(false);
+        }
+    }
+
+    private handlePointerInteraction(active: boolean): void {
+        if (this.isPointerInteracting === active) return;
+        this.isPointerInteracting = active;
+        this.syncTickerSpeed();
+    }
+
+    private handleFocusInteraction(active: boolean): void {
+        if (this.isFocusInteracting === active) return;
+        this.isFocusInteracting = active;
+        this.syncTickerSpeed();
+    }
+
+    private handleFocusOut(e: FocusEvent): void {
+        const nextTarget = e.relatedTarget as Node | null;
+        if (nextTarget && this.bar?.contains(nextTarget)) return;
+        this.handleFocusInteraction(false);
+    }
+
+    private handleProgressHover(hovered: boolean): void {
+        if (this.isProgressHovered === hovered) return;
+        this.isProgressHovered = hovered;
+        this.bar?.classList.toggle('is-progress-paused', hovered);
+        this.progressTrackEl?.setAttribute('data-paused', String(hovered));
+        this.syncSyncedAnimationsPhase(this.tickerProgress);
+    }
+
+    public isProgressPaused(): boolean {
+        return this.isProgressHovered;
+    }
+
+    public setControlsRevealed(revealed: boolean): void {
+        if (!this.bar) return;
+        this.isControlsRevealed = revealed;
+        this.bar.classList.toggle('is-controls-revealed', revealed);
+        this.syncTickerSpeed();
+        this.scheduleLayoutUpdate();
+    }
+
+    private sanitizeSpeed(speed: number): number {
+        if (!Number.isFinite(speed)) return AnnouncementBar.DEFAULT_TICKER_SPEED;
+        return Math.max(0.1, Math.round(speed * 100) / 100);
+    }
+
+    /**
+     * Synchronizes CSS --announcement-ticker-speed based on custom override,
+     * expanded state, or active user interaction (hover, focus, tap reveal),
+     * while preserving phase continuity across both the text track and progress fill.
+     */
+    private syncTickerSpeed(): void {
+        if (!this.bar) return;
+
+        // Capture live rotation phase prior to changing CSS duration divisor
+        const currentPhase = this.readActiveTrackPhase() ?? this.tickerProgress;
+
+        let targetSpeed = this.baseTickerSpeed;
+        if (this.customTickerSpeed !== null) {
+            targetSpeed = this.customTickerSpeed;
+        } else if (this.isExpanded) {
+            targetSpeed = this.expandedTickerSpeed;
+        } else if (this.isPointerInteracting || this.isFocusInteracting || this.isControlsRevealed) {
+            targetSpeed = this.interactionTickerSpeed;
+        }
+
+        const clamped = this.sanitizeSpeed(targetSpeed);
+        const didChange = this.currentTickerSpeed !== clamped;
+        this.currentTickerSpeed = clamped;
+        this.bar.style.setProperty('--announcement-ticker-speed', String(clamped));
+
+        if (didChange) {
+            this.syncSyncedAnimationsPhase(currentPhase);
+        }
+    }
+
+    private readActiveTrackPhase(): number | null {
+        const anim = typeof this.tickerTrackEl?.getAnimations === 'function'
+            ? this.tickerTrackEl.getAnimations()[0]
+            : undefined;
+        const progress = anim && typeof anim.effect?.getComputedTiming === 'function'
+            ? anim.effect.getComputedTiming().progress
+            : null;
+        return typeof progress === 'number' && Number.isFinite(progress)
+            ? Math.max(0, Math.min(1, progress))
+            : null;
+    }
+
+    private syncSyncedAnimationsPhase(phase: number): void {
+        const effectiveDurationMs = Math.max(
+            1000,
+            (this.baseTickerDurationSeconds / Math.max(0.1, this.currentTickerSpeed)) * 1000
+        );
+        const clampedPhase = Math.max(0, Math.min(0.9999, phase));
+        const targetTimeMs = clampedPhase * effectiveDurationMs;
+
+        const targets = [this.tickerTrackEl, this.progressFillEl];
+        for (const el of targets) {
+            if (!el || typeof el.getAnimations !== 'function') continue;
+            const anim = el.getAnimations()[0];
+            if (!anim) continue;
+            try {
+                anim.currentTime = targetTimeMs;
+            } catch {
+                // Ignore immutable/finished animation states
+            }
+        }
+    }
+
+    /**
+     * Overrides the rotating news ticker speed multiplier (or pass null to restore automatic control).
+     */
+    public setTickerSpeed(speed: number | null): void {
+        this.customTickerSpeed = speed === null ? null : this.sanitizeSpeed(speed);
+        this.syncTickerSpeed();
+    }
+
+    public getTickerSpeed(): number {
+        return this.currentTickerSpeed;
+    }
+
+    /**
+     * Wraps .announcement-bar__message in a continuous dual-track TV ticker container
+     * so headline text scrolls smoothly across the banner like a broadcast news chyron.
+     */
+    private setupBroadcastTicker(): void {
+        if (!this.bar) return;
+
+        const textWrap = this.bar.querySelector<HTMLElement>('.announcement-bar__text-wrap');
+        const message = textWrap?.querySelector<HTMLElement>('.announcement-bar__message:not(.announcement-bar__ticker-clone)');
+        if (!textWrap || !message) return;
+
+        // Place expandable details outside the scrolling marquee so it renders stationary when expanded
+        if (this.moreContent && message.contains(this.moreContent)) {
+            const primaryContent = textWrap.closest('.announcement-bar__content');
+            if (primaryContent) {
+                primaryContent.appendChild(this.moreContent);
+            }
+        }
+
+        let track = textWrap.querySelector<HTMLElement>('.announcement-bar__ticker-track');
+        if (!track) {
+            track = document.createElement('div');
+            track.className = 'announcement-bar__ticker-track';
+            textWrap.innerHTML = '';
+            textWrap.appendChild(track);
+            track.appendChild(message);
+        } else {
+            // Rebuild clone cleanly so updates stay synced
+            track.querySelectorAll('.announcement-bar__ticker-clone').forEach((node) => node.remove());
+            if (!track.contains(message)) {
+                track.prepend(message);
+            }
+        }
+
+        // Remove any previous trailing separator we inserted inside primary message before cloning
+        const clone = message.cloneNode(true) as HTMLElement;
+        clone.classList.add('announcement-bar__ticker-clone');
+        clone.setAttribute('aria-hidden', 'true');
+        clone.removeAttribute('id');
+
+        // Strip IDs and hidden detail blocks from the visual loop clone
+        clone.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+        clone.querySelectorAll('.announcement-bar__more-content').forEach((el) => el.remove());
+
+        track.appendChild(clone);
+
+        // Tune marquee base duration proportionally to headline character count (~5.2 chars/sec)
+        const visibleText = (clone.textContent || '').replace(/\s+/g, ' ').trim();
+        const durationSeconds = Math.max(16, Math.min(44, Math.round(visibleText.length * 0.2)));
+        this.baseTickerDurationSeconds = durationSeconds;
+        this.tickerTrackEl = track;
+        track.style.setProperty('--ticker-duration', `${durationSeconds}s`);
+        textWrap.classList.add('has-ticker');
+        this.ensureProgressElements();
+        this.syncTickerSpeed();
+        this.resetTickerProgress();
+        this.startTickerProgressLoop();
+    }
+
+    private ensureProgressElements(): void {
+        if (!this.bar) return;
+
+        let trackEl = this.bar.querySelector<HTMLElement>('.announcement-bar__progress');
+        if (!trackEl) {
+            trackEl = document.createElement('div');
+            trackEl.className = 'announcement-bar__progress';
+            trackEl.setAttribute('aria-hidden', 'true');
+            this.bar.appendChild(trackEl);
+        }
+
+        let fillEl = trackEl.querySelector<HTMLElement>('.announcement-bar__progress-fill');
+        if (!fillEl) {
+            fillEl = document.createElement('span');
+            fillEl.className = 'announcement-bar__progress-fill';
+            trackEl.appendChild(fillEl);
+        }
+
+        this.progressTrackEl = trackEl;
+        this.progressFillEl = fillEl;
+    }
+
+    private isReducedMotion(): boolean {
+        return typeof window !== 'undefined' &&
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    }
+
+    private isTickerPaused(): boolean {
+        if (!this.tickerTrackEl || !this.bar) return true;
+        if (this.isCurrentlyDismissed || this.isReducedMotion() || this.isProgressHovered) return true;
+
+        if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+            const playState = window.getComputedStyle(this.tickerTrackEl).animationPlayState;
+            if (playState === 'paused') return true;
+        }
+
+        return false;
+    }
+
+    private startTickerProgressLoop(): void {
+        if (!this.bar || this.isCurrentlyDismissed || this.isReducedMotion()) return;
+        if (this.tickerProgressRafId !== null) return;
+        this.lastProgressTimestamp = null;
+        this.tickerProgressRafId = requestAnimationFrame(this.boundTickProgress);
+    }
+
+    private stopTickerProgressLoop(): void {
+        if (this.tickerProgressRafId !== null) {
+            cancelAnimationFrame(this.tickerProgressRafId);
+            this.tickerProgressRafId = null;
+        }
+        this.lastProgressTimestamp = null;
+    }
+
+    private tickProgress(timestamp: number): void {
+        this.tickerProgressRafId = null;
+        if (!this.bar || this.isCurrentlyDismissed || !this.tickerTrackEl || this.isReducedMotion()) {
+            return;
+        }
+
+        const waapiPhase = this.readActiveTrackPhase();
+        if (waapiPhase !== null) {
+            this.tickerProgress = waapiPhase;
+            this.applyTickerProgress(this.tickerProgress);
+        } else {
+            const now = Number.isFinite(timestamp) ? timestamp : performance.now();
+            const deltaMs = this.lastProgressTimestamp !== null
+                ? Math.max(0, Math.min(250, now - this.lastProgressTimestamp))
+                : 0;
+            this.lastProgressTimestamp = now;
+
+            if (deltaMs > 0 && !this.isTickerPaused()) {
+                this.advanceTickerProgress(deltaMs);
+            }
+        }
+
+        this.tickerProgressRafId = requestAnimationFrame(this.boundTickProgress);
+    }
+
+    private applyTickerProgress(progress: number): void {
+        if (!this.bar) return;
+
+        const normalized = Math.max(0, Math.min(1, progress));
+        const percent = Math.round(normalized * 100);
+        const formatted = normalized.toFixed(4);
+
+        this.bar.style.setProperty('--ticker-progress', formatted);
+        if (this.progressFillEl) {
+            this.progressFillEl.style.transform = `scaleX(${formatted})`;
+        }
+        if (this.progressTrackEl) {
+            this.progressTrackEl.setAttribute('data-ticker-progress', String(percent));
+        }
+    }
+
+    /**
+     * Advances the ticker reading progress indicator by a given elapsed duration (ms),
+     * scaled by the current --announcement-ticker-speed and base duration.
+     * No-ops while the progress bar is paused on hover.
+     */
+    public advanceTickerProgress(deltaMs: number): number {
+        if (!Number.isFinite(deltaMs) || deltaMs <= 0 || this.isProgressHovered || this.isCurrentlyDismissed) {
+            return this.tickerProgress;
+        }
+
+        const effectiveDurationMs = Math.max(
+            1000,
+            (this.baseTickerDurationSeconds / Math.max(0.1, this.currentTickerSpeed)) * 1000
+        );
+        this.tickerProgress = (this.tickerProgress + deltaMs / effectiveDurationMs) % 1;
+        this.applyTickerProgress(this.tickerProgress);
+        return this.tickerProgress;
+    }
+
+    public getTickerProgress(): number {
+        return this.tickerProgress;
+    }
+
+    public resetTickerProgress(): void {
+        this.tickerProgress = 0;
+        this.lastProgressTimestamp = null;
+        this.applyTickerProgress(0);
+        this.syncSyncedAnimationsPhase(0);
     }
 
     /**
@@ -526,6 +912,7 @@ export class AnnouncementBar {
             }
         }
 
+        this.syncTickerSpeed();
         this.scheduleLayoutUpdate();
     }
 
@@ -616,6 +1003,15 @@ export class AnnouncementBar {
         this.bar.removeEventListener('keydown', this.boundKeydown);
         this.toggleBtn?.removeEventListener('click', this.boundToggleReadMore);
         this.markReadBtn?.removeEventListener('click', this.boundToggleMarkAsRead);
+        this.bar.removeEventListener('click', this.boundBarTap);
+        this.bar.removeEventListener('mouseenter', this.boundBarMouseEnter);
+        this.bar.removeEventListener('mouseleave', this.boundBarMouseLeave);
+        this.bar.removeEventListener('focusin', this.boundBarFocusIn);
+        this.bar.removeEventListener('focusout', this.boundBarFocusOut);
+        this.progressTrackEl?.removeEventListener('mouseenter', this.boundProgressMouseEnter);
+        this.progressTrackEl?.removeEventListener('mouseleave', this.boundProgressMouseLeave);
+        document.removeEventListener('pointerdown', this.boundOutsidePointer);
+        this.stopTickerProgressLoop();
 
         this.scheduleLayoutUpdate();
         this.onDismiss?.();
@@ -624,6 +1020,7 @@ export class AnnouncementBar {
     private hideBarInstantly(): void {
         if (!this.bar) return;
         this.isCurrentlyDismissed = true;
+        this.stopTickerProgressLoop();
         this.bar.classList.add('dismissed');
         this.bar.setAttribute('aria-hidden', 'true');
         document.documentElement.style.setProperty('--bar-height', '0px');
@@ -638,6 +1035,7 @@ export class AnnouncementBar {
         this.bar.classList.remove('dismissed', 'dismissing');
         this.bar.removeAttribute('aria-hidden');
         this.bindEvents();
+        this.startTickerProgressLoop();
         this.scheduleLayoutUpdate();
         this.onShow?.();
     }
@@ -664,8 +1062,8 @@ export class AnnouncementBar {
     public updateMessage(title: string, dateText?: string, moreDetails?: string): void {
         if (!this.bar) return;
 
-        const titleEl = this.bar.querySelector('.announcement-bar__title');
-        const dateEl = this.bar.querySelector('.announcement-bar__date');
+        const titleEl = this.bar.querySelector('.announcement-bar__message:not(.announcement-bar__ticker-clone) .announcement-bar__title');
+        const dateEl = this.bar.querySelector('.announcement-bar__message:not(.announcement-bar__ticker-clone) .announcement-bar__date');
 
         if (titleEl) titleEl.textContent = title;
         if (dateEl && dateText) dateEl.textContent = dateText;
@@ -673,6 +1071,7 @@ export class AnnouncementBar {
             this.moreContent.textContent = moreDetails;
         }
 
+        this.setupBroadcastTicker();
         this.scheduleLayoutUpdate();
     }
 
@@ -719,6 +1118,15 @@ export class AnnouncementBar {
         this.bar?.removeEventListener('keydown', this.boundKeydown);
         this.toggleBtn?.removeEventListener('click', this.boundToggleReadMore);
         this.markReadBtn?.removeEventListener('click', this.boundToggleMarkAsRead);
+        this.bar?.removeEventListener('click', this.boundBarTap);
+        this.bar?.removeEventListener('mouseenter', this.boundBarMouseEnter);
+        this.bar?.removeEventListener('mouseleave', this.boundBarMouseLeave);
+        this.bar?.removeEventListener('focusin', this.boundBarFocusIn);
+        this.bar?.removeEventListener('focusout', this.boundBarFocusOut);
+        this.progressTrackEl?.removeEventListener('mouseenter', this.boundProgressMouseEnter);
+        this.progressTrackEl?.removeEventListener('mouseleave', this.boundProgressMouseLeave);
+        document.removeEventListener('pointerdown', this.boundOutsidePointer);
+        this.stopTickerProgressLoop();
         if (this.rAFId) cancelAnimationFrame(this.rAFId);
         if (this.dismissTimer) clearTimeout(this.dismissTimer);
         this.pastModal?.destroy();
