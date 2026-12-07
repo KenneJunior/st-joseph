@@ -88,9 +88,9 @@
   --z-transition: 0;
   --z-raised: 10;
   --z-header: 1000;
+  --z-banner: 1100;
   --z-hud: 2000;
   --z-drawer: 3000;
-  --z-banner: 4000;
   --z-modal: 5000;
   --z-dialog: 6000;
   --z-preloader: 8000;
