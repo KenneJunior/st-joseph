@@ -1,12 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { JSDOM } from 'jsdom';
+import { LiquidGlass } from '@kennejunior/liquidglass';
 import {
     LiquidGlassAdapter,
     POPUP_SELECTORS,
     DOCK_SELECTORS,
     DEFAULT_POPUP_GLASS_CONFIG,
     DEFAULT_DOCK_GLASS_CONFIG,
+    mapProfileToPerformanceMode,
 } from '../../src/ui/effects/LiquidGlassAdapter.ts';
+import { performanceManager } from '../../src/core/performance/PerformanceManager.ts';
 import { PwaInstallPrompt } from '../../src/features/pwa/PwaInstallPrompt.ts';
 import { showUpdateNotification } from '../../src/services/serviceWorker.ts';
 
@@ -55,6 +58,7 @@ describe('LiquidGlassAdapter — Dynamic Popups & Notifications Integration', ()
             '#sw-update-banner',
             '#offlineStatusIndicator',
             '.offline-status-indicator',
+            '#readingProgressBadge',
         ]);
         expect(POPUP_SELECTORS).not.toContain('#pwaInstallCard');
         expect(POPUP_SELECTORS).not.toContain('.pwa-install-card');
@@ -289,5 +293,140 @@ describe('LiquidGlassAdapter — Dynamic Popups & Notifications Integration', ()
             media: query,
         }));
         expect(LiquidGlassAdapter.isSupported()).toBe(false);
+    });
+
+    it('routes v2.5.3 shape-specific primitives (initPill, initCard, initCircle) with direct HTMLElement targets', () => {
+        (globalThis as any).CSS = { supports: vi.fn().mockReturnValue(true) };
+        vi.spyOn(performanceManager, 'getCapabilities').mockReturnValue({
+            profile: 'full',
+            allowBackdropBlur: true,
+            allowComplexTransitions: true,
+            allowParallax: true,
+            allowContinuousCanvas: true,
+            allowParticles: true,
+            particleCount: 60,
+            dustDensity: 0.65,
+            animationDurationScale: 1,
+            enableLiquidGlass: true,
+            enableTilt: true,
+            scrollThrottleMs: 0,
+        });
+        const initPillSpy = vi.spyOn(LiquidGlass, 'initPill').mockImplementation(() => {});
+        const initCardSpy = vi.spyOn(LiquidGlass, 'initCard').mockImplementation(() => {});
+        const initCircleSpy = vi.spyOn(LiquidGlass, 'initCircle').mockImplementation(() => {});
+        const destroySpy = vi.spyOn(LiquidGlass, 'destroy').mockImplementation(() => {});
+
+        const dock = document.createElement('nav');
+        dock.id = 'mobileBottomBar';
+        const offlineCard = document.createElement('div');
+        offlineCard.id = 'offlineStatusIndicator';
+        const readingBadge = document.createElement('div');
+        readingBadge.id = 'readingProgressBadge';
+        const lensBtn = document.createElement('button');
+        document.body.append(dock, offlineCard, readingBadge, lensBtn);
+
+        const adapter = new LiquidGlassAdapter();
+        adapter.enhanceDock(dock);
+        adapter.enhancePopup(offlineCard);
+        adapter.enhancePopup(readingBadge);
+        adapter.enhanceSurface(lensBtn, { shape: 'circle', domeCurvature: 2.2 });
+
+        expect(initPillSpy).toHaveBeenCalledTimes(2);
+        expect(initPillSpy).toHaveBeenNthCalledWith(1, dock, expect.objectContaining({ axisTiltBalance: true, domeCurvature: 2.5 }));
+        expect(initPillSpy).toHaveBeenNthCalledWith(2, readingBadge, expect.objectContaining({ axisTiltBalance: true, domeCurvature: 2.4 }));
+        expect(initCardSpy).toHaveBeenCalledTimes(1);
+        expect(initCardSpy).toHaveBeenCalledWith(offlineCard, expect.objectContaining({ cornerSmoothing: 2.8 }));
+        expect(initCircleSpy).toHaveBeenCalledTimes(1);
+        expect(initCircleSpy).toHaveBeenCalledWith(lensBtn, expect.objectContaining({ domeCurvature: 2.2 }));
+
+        // No temporary data-lg-surface workaround attributes should be emitted
+        expect(lensBtn.hasAttribute('data-lg-surface')).toBe(false);
+
+        adapter.destroy();
+        expect(destroySpy).toHaveBeenCalledWith(dock);
+        expect(destroySpy).toHaveBeenCalledWith(offlineCard);
+        expect(destroySpy).toHaveBeenCalledWith(readingBadge);
+        expect(destroySpy).toHaveBeenCalledWith(lensBtn);
+    });
+
+    it('syncs PerformanceManager profiles to LiquidGlass v2.5.3 runtime modes and exposes refreshLive', () => {
+        expect(mapProfileToPerformanceMode('full')).toBe('ultra');
+        expect(mapProfileToPerformanceMode('balanced')).toBe('auto');
+        expect(mapProfileToPerformanceMode('lite')).toBe('eco');
+
+        const setPerfSpy = vi.spyOn(LiquidGlass, 'setPerformanceMode');
+        const setCacheLimitSpy = vi.spyOn(LiquidGlass, 'setFilterCacheLimit');
+        const refreshSpy = vi.spyOn(LiquidGlass, 'refreshLive').mockImplementation(() => {});
+        vi.spyOn(performanceManager, 'getProfile').mockReturnValue('full');
+
+        LiquidGlassAdapter.syncPerformanceMode();
+        expect(setCacheLimitSpy).toHaveBeenCalledWith(24);
+        expect(setPerfSpy).toHaveBeenCalledWith('ultra');
+
+        const adapter = new LiquidGlassAdapter();
+        adapter.refreshLive('#mobileBottomBar');
+        expect(refreshSpy).toHaveBeenCalledWith('#mobileBottomBar');
+        adapter.destroy();
+    });
+
+    it('skips addGlowPulse under prefers-reduced-motion and cleans up active pulse on destroy', () => {
+        (globalThis as any).CSS = { supports: vi.fn().mockReturnValue(true) };
+        vi.spyOn(LiquidGlass, 'initPill').mockImplementation(() => {});
+        vi.spyOn(LiquidGlass, 'destroy').mockImplementation(() => {});
+        vi.spyOn(performanceManager, 'getCapabilities').mockReturnValue({
+            profile: 'full',
+            allowBackdropBlur: true,
+            allowComplexTransitions: true,
+            allowParallax: true,
+            allowContinuousCanvas: true,
+            allowParticles: true,
+            particleCount: 60,
+            dustDensity: 0.65,
+            animationDurationScale: 1,
+            enableLiquidGlass: true,
+            enableTilt: true,
+            scrollThrottleMs: 0,
+        });
+
+        const pulseDestroy = vi.fn();
+        const glowSpy = vi.spyOn(LiquidGlass, 'addGlowPulse').mockReturnValue({
+            pause: vi.fn(),
+            resume: vi.fn(),
+            destroy: pulseDestroy,
+        });
+
+        // Desktop full motion -> pulse attached on #sw-update-banner
+        Object.defineProperty(window, 'innerWidth', { value: 1280, configurable: true });
+        const banner = document.createElement('div');
+        banner.id = 'sw-update-banner';
+        document.body.appendChild(banner);
+
+        const adapter = new LiquidGlassAdapter();
+        adapter.enhancePopup(banner);
+        expect(glowSpy).toHaveBeenCalledWith(banner, expect.objectContaining({ period: 6 }));
+
+        adapter.destroy();
+        expect(pulseDestroy).toHaveBeenCalledTimes(1);
+
+        // Reduced motion -> pulse skipped
+        glowSpy.mockClear();
+        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+            matches: query.includes('prefers-reduced-motion'),
+            media: query,
+            onchange: null,
+            addListener: vi.fn(),
+            removeListener: vi.fn(),
+            addEventListener: vi.fn(),
+            removeEventListener: vi.fn(),
+            dispatchEvent: vi.fn(),
+        }));
+
+        const reducedBanner = document.createElement('div');
+        reducedBanner.id = 'sw-update-banner';
+        document.body.appendChild(reducedBanner);
+        const reducedAdapter = new LiquidGlassAdapter();
+        reducedAdapter.enhancePopup(reducedBanner);
+        expect(glowSpy).not.toHaveBeenCalled();
+        reducedAdapter.destroy();
     });
 });

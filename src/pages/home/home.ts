@@ -46,6 +46,7 @@ import { TestimonialsSection } from '../../features/testimonials/TestimonialsSec
 import { QuickActionsMenu } from '../../features/quick-actions/QuickActionsMenu.ts';
 import { ReadingProgressIndicator } from '../../ui/navigation/ReadingProgressIndicator.ts';
 import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
+import { ChristmasTheme } from '../../features/seasonal/ChristmasTheme.ts';
 
 export class HomeApp {
     constructor() {
@@ -286,6 +287,9 @@ export class HomeApp {
 
         // 25. Global Keyword Search Modal (Bottom Pill Search, Header Search, Ctrl+K)
         new GlobalSearchModal();
+
+        // 26. Automatic Seasonal Christmas Theme (Dec 1 – Jan 7, auto-off Jan 8)
+        new ChristmasTheme({ page: 'home' });
     }
 
     /**

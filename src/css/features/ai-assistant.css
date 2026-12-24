@@ -81,7 +81,7 @@
   --ai-dock-bg-solid: #ffffff;
   --ai-dock-border: rgba(201, 162, 41, 0.38);
   --ai-dock-shadow: 0 8px 26px -4px rgba(10, 31, 63, 0.12), 0 0 16px rgba(201, 162, 41, 0.12);
-  --ai-dock-text-ai: #8C6A21;
+  --ai-dock-text-ai: #6E4E0A;
   --ai-dock-text-enquiry: #0A1F3F;
 }
 
@@ -1604,11 +1604,9 @@ html.dark-mode .sjccc-ai-footer__hint {
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
   .unified-action-dock {
-    bottom: calc(72px + env(safe-area-inset-bottom, 0px)) !important;
-    right: 14px !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    right: 12px !important;
     padding: 3px 5px;
-    backdrop-filter: blur(10px) saturate(130%);
-    -webkit-backdrop-filter: blur(10px) saturate(130%);
     transform: translateZ(0);
     -webkit-transform: translateZ(0);
     contain: layout paint;
@@ -1627,13 +1625,14 @@ html.dark-mode .sjccc-ai-footer__hint {
   #mobileBottomBar.bottom-bar--hidden ~ .unified-action-dock,
   .unified-action-dock.dock-retracted {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
-    right: 14px !important;
+    right: 12px !important;
   }
 
   .unified-dock-btn {
-    padding: 6px 9px;
+    padding: 6px 10px;
     font-size: 0.78rem;
-    gap: 4px;
+    gap: 5px;
+    min-height: 36px;
   }
 
   .sjccc-ai-fab {

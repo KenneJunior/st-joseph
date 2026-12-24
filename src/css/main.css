@@ -3,6 +3,9 @@
    St. Joseph Catholic Comprehensive College (SJCCC), Mbengwi
    ========================================================================== */
 
+/* External LiquidGlass v2.5 optical tokens & utilities */
+@import '@kennejunior/liquidglass/styles.css';
+
 /* Core */
 @import './core/tokens.css';
 @import './core/theme.css';
@@ -53,6 +56,7 @@
 @import './features/sw-update.css';
 @import './features/quick-actions.css';
 @import './features/global-search.css';
+@import './features/christmas-theme.css';
 
 /* Motion */
 @import './motion/keyframes.css';
@@ -68,6 +72,22 @@
 
 /* Accessibility MUST remain last */
 @import './core/accessibility.css';
+
+/* Keep LiquidGlass v2.5 specular sheen overlay behind interactive content & labels */
+#mobileBottomBar > .liquid-glass-inner,
+#unifiedAssistanceDock > .liquid-glass-inner,
+#readingProgressBadge > .liquid-glass-inner,
+#sw-update-banner > .liquid-glass-inner,
+#offlineStatusIndicator > .liquid-glass-inner {
+  z-index: 0 !important;
+}
+
+#unifiedAssistanceDock > :not(.liquid-glass-inner):not(.lg-caustic-layer):not(.lg-specular-layer),
+#readingProgressBadge > :not(.liquid-glass-inner):not(.lg-caustic-layer):not(.lg-specular-layer),
+#sw-update-banner > :not(.liquid-glass-inner):not(.lg-caustic-layer):not(.lg-specular-layer) {
+  position: relative;
+  z-index: 3;
+}
 
 /* ==========================================================================
    CINEMATIC FULL-WIDTH NEWS CARD EXPANSION

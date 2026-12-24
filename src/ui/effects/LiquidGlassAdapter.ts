@@ -1,15 +1,16 @@
 /**
  * ============================================================================
  * SJCCC – LiquidGlass UI Adapter
- * Architectural bridge for the external `@kennejunior/liquidglass` package.
+ * Architectural bridge for the external `@kennejunior/liquidglass` (v2.5+) package.
  *
  * Responsibilities:
  * - Controls WHEN and WHERE LiquidGlass is initialized across SJCCC pages
- * - Enforces strict performance budgets (targeted surfaces only; no long lists)
- * - Evaluates device performance tiers and mobile breakpoints
- * - Integrates with SJCCC's reduced-motion accessibility architecture
- * - Provides graceful fallback to native CSS backdrop-filter on unsupported devices
- * - Manages lifecycle cleanup and tactile ripple event bindings
+ * - Routes surfaces to v2.5 shape-specific primitives (initPill, initCard, initCircle)
+ * - Syncs SJCCC's PerformanceManager profiles with LiquidGlass runtime tiers (ultra/auto/eco)
+ * - Integrates with SJCCC's reduced-motion & reduced-transparency accessibility architecture
+ * - Manages layered tactile ripples, opt-in breathing glow pulses, live theme refresh,
+ *   bounded LRU filter cache limits, and full surface teardown via LiquidGlass.destroy()
+ * - Provides graceful fallback to solid CSS surfaces on unsupported devices
  *
  * Strict Architectural Rule:
  * This adapter NEVER reimplements LiquidGlass physics, SVG filter generation,
@@ -17,12 +18,29 @@
  * ============================================================================
  */
 
-import { LiquidGlass } from '@kennejunior/liquidglass';
+import {
+    LiquidGlass,
+    type BackdropEngine,
+    type CardOptions,
+    type CircleOptions,
+    type GlassShape,
+    type GlowPulseInstance,
+    type GlowPulseOptions,
+    type LiquidGlassOptions,
+    type LruCacheStats,
+    type PerformanceMode,
+    type PerformanceSnapshot,
+    type PillOptions,
+    type ResolvedPerformanceTier,
+} from '@kennejunior/liquidglass';
 import { performanceManager } from '../../core/performance/PerformanceManager.ts';
-
-type LiquidGlassOptions = NonNullable<Parameters<typeof LiquidGlass.init>[1]>;
+import type { PerformanceProfile } from '../../core/performance/performanceTypes.ts';
 
 export interface LiquidGlassAdapterConfig extends Partial<LiquidGlassOptions> {
+    /** Optical geometry preset routing to initPill / initCard / initCircle / init */
+    shape?: GlassShape;
+    /** Balance 3D tilt across major/minor pill axes (LiquidGlassPill only) */
+    axisTiltBalance?: boolean;
     /** Refractive index for optical bending (defaults to 1.45 - 1.6) */
     refractiveIndex?: number;
     /** Virtual glass thickness in pixels (defaults to 60 - 80) */
@@ -47,6 +65,12 @@ export interface LiquidGlassAdapterConfig extends Partial<LiquidGlassOptions> {
     aberration?: number;
     /** Ripple color for click/tap interaction */
     rippleColor?: string;
+    /** Leading-edge pressure wave refraction ring color for v2.5 layered ripples */
+    rippleRingColor?: string;
+    /** Enable subtle breathing specular rim sweep via LiquidGlass.addGlowPulse() */
+    enableGlowPulse?: boolean;
+    /** Custom options for LiquidGlass.addGlowPulse() */
+    glowPulse?: GlowPulseOptions;
     /** Optional SVG backdrop Gaussian blur stdDeviation (0 = sharp refraction) */
     backdropBlur?: number;
     /** Optional backdrop filter configuration */
@@ -54,8 +78,18 @@ export interface LiquidGlassAdapterConfig extends Partial<LiquidGlassOptions> {
         blur?: number;
         saturation?: number;
         brightness?: number;
+        grain?: number;
         reducedMotion?: boolean;
     };
+}
+
+export interface LiquidGlassDiagnostics {
+    performanceMode: PerformanceMode;
+    resolvedTier: ResolvedPerformanceTier;
+    reducedMotion: boolean;
+    backdropEngine: BackdropEngine;
+    cacheStats: LruCacheStats;
+    enhancedCount: number;
 }
 
 export const POPUP_SELECTORS = [
@@ -66,13 +100,32 @@ export const POPUP_SELECTORS = [
 ];
 
 const READING_PROGRESS_GLASS_CONFIG: LiquidGlassAdapterConfig = {
+    shape: 'pill',
+    domeCurvature: 2.4,
+    axisTiltBalance: true,
     glassThickness: 36,
     bezelWidth: 7,
     refractionScale: 0.92,
     specularAlpha: 0.38,
     maxTilt: 0,
+    elasticity: 0,
+    hoverGlow: 0.35,
+    caustics: 0,
     enableOrb: false,
     backdropBlur: 0,
+};
+
+const SW_UPDATE_BANNER_GLASS_CONFIG: LiquidGlassAdapterConfig = {
+    shape: 'pill',
+    domeCurvature: 2.5,
+    axisTiltBalance: true,
+    enableGlowPulse: true,
+    glowPulse: {
+        period: 6,
+        radius: 55,
+        intensity: 0.65,
+        color: 'rgba(201, 162, 41, 0.85)', // Subtle Catholic Gold rim sweep
+    },
 };
 
 export const DOCK_SELECTORS = [
@@ -81,6 +134,9 @@ export const DOCK_SELECTORS = [
 ];
 
 export const DEFAULT_POPUP_GLASS_CONFIG: LiquidGlassAdapterConfig = {
+    shape: 'card',
+    cornerSmoothing: 2.8,
+    domeCurvature: 3.4,
     refractiveIndex: 1.54,
     glassThickness: 75,
     bezelWidth: 18,
@@ -88,23 +144,49 @@ export const DEFAULT_POPUP_GLASS_CONFIG: LiquidGlassAdapterConfig = {
     specularAlpha: 0.55,
     maxTilt: 2,
     aberration: 0.02,
+    elasticity: 0.45,
+    hoverGlow: 0.7,
+    caustics: 0.45,
     rippleColor: 'rgba(201, 162, 41, 0.35)', // Catholic Gold brand accent
+    rippleRingColor: 'rgba(243, 215, 121, 0.65)',
 };
 
 export const DEFAULT_DOCK_GLASS_CONFIG: LiquidGlassAdapterConfig = {
+    shape: 'pill',
+    domeCurvature: 2.5,
+    axisTiltBalance: true,
     refractiveIndex: 1.54,
     glassThickness: 65,
     bezelWidth: 16,
     refractionScale: 1.05,
     specularAlpha: 0.55,
     maxTilt: 0, // Keep fixed floating docks anchored without 3D edge skew
-    magneticPull: 1, // Disable magnetic pull on floating docks to avoid motion drift
-    backdrop: { blur: 3, saturation: 1.25, brightness: 1.0 },
+    magneticPull: 1, // Keep floating docks anchored without cursor drift
+    backdrop: { blur: 6, saturation: 1.25, brightness: 1.0 },
     aberration: 0.02,
+    elasticity: 0.35,
+    hoverGlow: 0.6,
+    caustics: 0.35,
     enableOrb: false,
     backdropBlur: 6, // Frosted liquid glass blur (6px) for bottom bar & floating twin dock
     rippleColor: 'rgba(201, 162, 41, 0.35)', // Catholic Gold brand accent
+    rippleRingColor: 'rgba(243, 215, 121, 0.65)',
 };
+
+const SJCCC_FILTER_CACHE_LIMIT = 24;
+const SJCCC_ORB_COLOR = 'rgba(201, 162, 41, 0.12)';
+
+export function mapProfileToPerformanceMode(profile: PerformanceProfile): PerformanceMode {
+    switch (profile) {
+        case 'full':
+            return 'ultra';
+        case 'lite':
+            return 'eco';
+        case 'balanced':
+        default:
+            return 'auto';
+    }
+}
 
 export class LiquidGlassAdapter {
     public static readonly shared: LiquidGlassAdapter = new LiquidGlassAdapter();
@@ -112,7 +194,9 @@ export class LiquidGlassAdapter {
     private isDestroyed = false;
     private cleanups: Array<() => void> = [];
     private popupObserver: MutationObserver | null = null;
-    private enhancedSurfaces: WeakSet<HTMLElement> = new WeakSet();
+    private enhancedSurfaces: Set<HTMLElement> = new Set();
+    private glowPulses: Map<HTMLElement, GlowPulseInstance> = new Map();
+    private runtimeSynced = false;
 
     /**
      * Checks if the user or system prefers reduced transparency.
@@ -189,15 +273,84 @@ export class LiquidGlassAdapter {
     }
 
     /**
-     * Builds device-aware LiquidGlass options respecting accessibility and performance budgets.
+     * Synchronizes SJCCC's PerformanceManager profile, reduced-motion state,
+     * ambient orb toggle, and LRU cache limit with `@kennejunior/liquidglass` v2.5.
      */
-    private buildOptions(customConfig: LiquidGlassAdapterConfig = {}) {
+    public static syncPerformanceMode(profile?: PerformanceProfile): PerformanceSnapshot | null {
+        if (typeof window === 'undefined') return null;
+
+        try {
+            const resolvedProfile = profile ?? performanceManager.getProfile();
+            const mode = mapProfileToPerformanceMode(resolvedProfile);
+            const reducedMotion = LiquidGlassAdapter.prefersReducedMotion();
+            const isMobile = LiquidGlassAdapter.isMobileOrConstrained();
+            const caps = performanceManager.getCapabilities();
+
+            LiquidGlass.setFilterCacheLimit(SJCCC_FILTER_CACHE_LIMIT);
+            LiquidGlass.setReducedMotionOverride(reducedMotion ? true : null);
+            LiquidGlass.setOrbEnabled(!reducedMotion && !isMobile && caps.allowContinuousCanvas, SJCCC_ORB_COLOR);
+
+            return LiquidGlass.setPerformanceMode(mode);
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * Attaches reactive PerformanceManager and themechange listeners once per adapter instance.
+     */
+    private ensureRuntimeSync(): void {
+        if (this.runtimeSynced || typeof window === 'undefined' || this.isDestroyed) return;
+        this.runtimeSynced = true;
+
+        const unsubscribePerf = performanceManager.subscribe((caps) => {
+            LiquidGlassAdapter.syncPerformanceMode(caps.profile);
+            this.syncGlowPulsesForMotionState();
+        });
+        this.cleanups.push(unsubscribePerf);
+
+        const handleThemeChange = () => {
+            this.refreshLive();
+        };
+        window.addEventListener('themechange', handleThemeChange);
+        this.cleanups.push(() => {
+            window.removeEventListener('themechange', handleThemeChange);
+        });
+    }
+
+    private syncGlowPulsesForMotionState(): void {
+        const caps = performanceManager.getCapabilities();
+        const allowPulse = !LiquidGlassAdapter.prefersReducedMotion()
+            && !LiquidGlassAdapter.isMobileOrConstrained()
+            && caps.allowComplexTransitions;
+
+        this.glowPulses.forEach((pulse) => {
+            try {
+                if (allowPulse) {
+                    pulse.resume();
+                } else {
+                    pulse.pause();
+                }
+            } catch {
+                // Ignore glow pulse toggle errors
+            }
+        });
+    }
+
+    /**
+     * Builds device-aware LiquidGlass v2.5 options respecting accessibility and performance budgets.
+     */
+    private buildOptions(customConfig: LiquidGlassAdapterConfig = {}): LiquidGlassOptions {
         const reducedMotion = LiquidGlassAdapter.prefersReducedMotion();
         const isMobile = LiquidGlassAdapter.isMobileOrConstrained();
         const caps = performanceManager.getCapabilities();
         const allowTilt = caps.enableTilt && !reducedMotion && !isMobile;
+        const allowMotionFx = !reducedMotion && caps.profile !== 'lite';
 
         return {
+            shape: customConfig.shape ?? 'auto',
+            domeCurvature: customConfig.domeCurvature,
+            cornerSmoothing: customConfig.cornerSmoothing,
             refractiveIndex: customConfig.refractiveIndex ?? 1.5,
             glassThickness: customConfig.glassThickness ?? (isMobile ? 50 : 75),
             bezelWidth: customConfig.bezelWidth ?? (isMobile ? 14 : 20),
@@ -207,24 +360,85 @@ export class LiquidGlassAdapter {
             maxTilt: allowTilt ? (customConfig.maxTilt ?? 1) : 0,
             magneticPull: allowTilt ? (customConfig.magneticPull ?? 1) : 0,
             aberration: reducedMotion ? 0 : (customConfig.aberration ?? 0.03),
+            elasticity: allowMotionFx ? (customConfig.elasticity ?? 0.5) : 0,
+            hoverGlow: reducedMotion ? 0 : (customConfig.hoverGlow ?? 0.7),
+            caustics: allowMotionFx && !isMobile ? (customConfig.caustics ?? 0.4) : 0,
             // Disable ambient orb and mobile gyroscope listeners on mobile/reduced-motion to conserve battery and CPU
             enableOrb: !reducedMotion && !isMobile && caps.allowContinuousCanvas && (customConfig.enableOrb ?? true),
-            orbColor: customConfig.orbColor ?? 'rgba(201, 162, 41, 0.12)', // SJCCC Catholic Gold brand accent
+            orbColor: customConfig.orbColor ?? SJCCC_ORB_COLOR, // SJCCC Catholic Gold brand accent
             enableMobileSupport: false, // Explicitly avoid continuous orientation listeners to save battery
-            reducedMotion: reducedMotion,
+            reducedMotion,
             backdrop: {
                 blur: customConfig.backdropBlur ?? customConfig.backdrop?.blur ?? 5,
                 saturation: customConfig.backdrop?.saturation ?? 1.25,
                 brightness: customConfig.backdrop?.brightness ?? 1.0,
-                reducedMotion: reducedMotion,
+                grain: customConfig.backdrop?.grain ?? 0,
+                reducedMotion,
             },
         };
     }
 
     /**
+     * Routes an element to the matching LiquidGlass v2.5 shape-specific primitive.
+     * Preserves any existing CSS positioning (e.g. fixed docks hidden via display:none
+     * on desktop) so v2.5's inline `position: relative` fallback never breaks layout
+     * across viewport resizes.
+     */
+    private initializeSurfacePrimitive(
+        el: HTMLElement,
+        options: LiquidGlassOptions,
+        config: LiquidGlassAdapterConfig,
+    ): void {
+        const shape = config.shape ?? 'auto';
+        const prevInlinePosition = el.style.position;
+
+        const restorePositionIfOverridden = () => {
+            if (el.style.position !== prevInlinePosition) {
+                el.style.position = prevInlinePosition;
+            }
+        };
+
+        try {
+            if (shape === 'pill') {
+                const { shape: _shape, ...rest } = options;
+                const pillOptions: PillOptions = {
+                    ...rest,
+                    axisTiltBalance: config.axisTiltBalance ?? true,
+                    domeCurvature: config.domeCurvature ?? 2.5,
+                };
+                LiquidGlass.initPill(el, pillOptions);
+                return;
+            }
+
+            if (shape === 'card') {
+                const { shape: _shape, ...rest } = options;
+                const cardOptions: CardOptions = {
+                    ...rest,
+                    cornerSmoothing: config.cornerSmoothing ?? 2.8,
+                };
+                LiquidGlass.initCard(el, cardOptions);
+                return;
+            }
+
+            if (shape === 'circle') {
+                const { shape: _shape, ...rest } = options;
+                const circleOptions: CircleOptions = {
+                    ...rest,
+                    domeCurvature: config.domeCurvature ?? 2.2,
+                };
+                LiquidGlass.initCircle(el, circleOptions);
+                return;
+            }
+
+            LiquidGlass.init(el, options);
+        } finally {
+            restorePositionIfOverridden();
+        }
+    }
+
+    /**
      * Initializes LiquidGlass on targeted elements matching a selector or direct HTMLElement.
-     * Wrapped in a try/catch boundary so that any environment limitations
-     * gracefully fall back to native CSS backdrop-filter or solid color without breaking UI.
+     * Uses v2.5 direct HTMLElement initialization and shape-specific SDF primitives.
      *
      * @param target CSS selector string or HTMLElement instance
      * @param config Optional adapter configuration
@@ -234,26 +448,15 @@ export class LiquidGlassAdapter {
 
         let elements: HTMLElement[] = [];
         try {
-            let selector: string;
-
             if (typeof target === 'string') {
-                selector = target;
-                elements = Array.from(document.querySelectorAll<HTMLElement>(selector));
+                elements = Array.from(document.querySelectorAll<HTMLElement>(target));
             } else if (target && typeof target === 'object' && 'nodeType' in target && target.nodeType === 1) {
-                const el = target as HTMLElement;
-                elements = [el];
-                if (el.id) {
-                    selector = `#${el.id}`;
-                } else {
-                    const tempId = `lg-${Math.random().toString(36).slice(2, 9)}`;
-                    el.setAttribute('data-lg-surface', tempId);
-                    selector = `[data-lg-surface="${tempId}"]`;
-                }
+                elements = [target as HTMLElement];
             } else {
                 return;
             }
 
-            if (!elements || elements.length === 0) return;
+            if (elements.length === 0) return;
 
             // If liquid glass is not supported (e.g. reduced-transparency, unsupported backdrop-filter),
             // mark elements for solid color fallback immediately.
@@ -262,26 +465,47 @@ export class LiquidGlassAdapter {
                 return;
             }
 
+            this.ensureRuntimeSync();
+
             // Filter out already enhanced elements to avoid redundant attachment
             const unenhanced = elements.filter((el) => !this.enhancedSurfaces.has(el));
             if (unenhanced.length === 0) return;
             unenhanced.forEach((el) => this.enhancedSurfaces.add(el));
 
             const options = this.buildOptions(config);
-
-            // Initialize LiquidGlass from the external npm package
-            LiquidGlass.init(selector, options);
-
-            // Attach tactile click/tap ripple effect using the external package's addRipple API
+            const caps = performanceManager.getCapabilities();
             const rippleColor = config.rippleColor ?? 'rgba(201, 162, 41, 0.32)'; // SJCCC Gold Accent
+            const rippleRingColor = config.rippleRingColor ?? 'rgba(243, 215, 121, 0.65)';
+            const allowGlowPulse = Boolean(config.enableGlowPulse)
+                && !LiquidGlassAdapter.prefersReducedMotion()
+                && !LiquidGlassAdapter.isMobileOrConstrained()
+                && caps.allowComplexTransitions;
+
             unenhanced.forEach((el) => {
+                // Initialize LiquidGlass v2.5 shape-specific primitive directly on HTMLElement
+                this.initializeSurfacePrimitive(el, options, config);
+
+                // Optional breathing specular rim orbit via v2.5 addGlowPulse API
+                if (allowGlowPulse) {
+                    try {
+                        const pulse = LiquidGlass.addGlowPulse(el, config.glowPulse);
+                        this.glowPulses.set(el, pulse);
+                    } catch {
+                        // Non-critical specular animation fallback
+                    }
+                }
+
+                // Attach v2.5 physically layered click/tap ripple (origin flash + refraction ring + fill wave)
                 const handlePointerDown = (event: MouseEvent | PointerEvent) => {
-                    // Skip or soften interactive motion if reduced motion is preferred
                     if (LiquidGlassAdapter.prefersReducedMotion()) return;
 
                     try {
                         LiquidGlass.addRipple(el, event, {
                             color: rippleColor,
+                            ringColor: rippleRingColor,
+                            originFlash: true,
+                            originFlashColor: 'rgba(255, 248, 220, 0.85)',
+                            aberration: caps.profile === 'full',
                             sizeMultiplier: 2.2,
                             durationMs: 1200,
                             startOpacity: 0.8,
@@ -307,11 +531,31 @@ export class LiquidGlassAdapter {
     }
 
     /**
+     * Resolves the canonical popup preset for a given target element/selector.
+     */
+    private resolvePopupConfig(target: string | HTMLElement, config: LiquidGlassAdapterConfig = {}): LiquidGlassAdapterConfig {
+        let preset: LiquidGlassAdapterConfig = {};
+
+        const matchesSelector = (selector: string): boolean => {
+            if (typeof target === 'string') return target === selector;
+            return typeof target.matches === 'function' && target.matches(selector);
+        };
+
+        if (matchesSelector('#readingProgressBadge')) {
+            preset = READING_PROGRESS_GLASS_CONFIG;
+        } else if (matchesSelector('#sw-update-banner')) {
+            preset = SW_UPDATE_BANNER_GLASS_CONFIG;
+        }
+
+        return { ...DEFAULT_POPUP_GLASS_CONFIG, ...preset, ...config };
+    }
+
+    /**
      * Enhances a modal dialog, floating notification card, or popup sheet
      * with physical liquid glass refractive effect, specular highlights, and gold ripple.
      */
     public enhancePopup(target: string | HTMLElement, config: LiquidGlassAdapterConfig = {}): void {
-        const mergedConfig = { ...DEFAULT_POPUP_GLASS_CONFIG, ...config };
+        const mergedConfig = this.resolvePopupConfig(target, config);
         this.enhanceSurface(target, mergedConfig);
     }
 
@@ -324,7 +568,7 @@ export class LiquidGlassAdapter {
 
     /**
      * Enhances a floating dock container (#mobileBottomBar, #unifiedAssistanceDock)
-     * with physical liquid glass refraction, specular rim highlights, and gold ripple.
+     * with capsule pill SDF refraction, specular rim highlights, and gold ripple.
      */
     public enhanceDock(target: string | HTMLElement, config: LiquidGlassAdapterConfig = {}): void {
         const mergedConfig = { ...DEFAULT_DOCK_GLASS_CONFIG, ...config };
@@ -339,8 +583,46 @@ export class LiquidGlassAdapter {
     }
 
     /**
+     * Refreshes dynamic CSS variable and optical parameters on active surfaces
+     * without destroying or re-baking unchanged displacement maps.
+     */
+    public refreshLive(selector?: string): void {
+        if (typeof window === 'undefined' || this.isDestroyed) return;
+        try {
+            LiquidGlass.refreshLive(selector);
+        } catch {
+            // Ignore live refresh errors in restricted environments
+        }
+    }
+
+    /**
+     * Clears the shared v2.5 optical map LRU cache and releases unreferenced object URLs.
+     */
+    public static clearFilterCache(): void {
+        try {
+            LiquidGlass.clearFilterCache();
+        } catch {
+            // Ignore cache clear errors
+        }
+    }
+
+    /**
+     * Returns live diagnostics for performance tier, backdrop engine, and LRU filter cache stats.
+     */
+    public getDiagnostics(): LiquidGlassDiagnostics {
+        return {
+            performanceMode: LiquidGlass.getPerformanceMode(),
+            resolvedTier: LiquidGlass.getResolvedPerformanceTier(),
+            reducedMotion: LiquidGlass.isReducedMotionActive(),
+            backdropEngine: LiquidGlass.getEffectiveBackdropEngine(),
+            cacheStats: LiquidGlass.getFilterCacheStats(),
+            enhancedCount: this.enhancedSurfaces.size,
+        };
+    }
+
+    /**
      * Initializes a MutationObserver that automatically detects when any popup,
-     * install prompt, update notification, or modal dialog is added to the DOM
+     * update notification, or status indicator is added to the DOM
      * and enhances it with LiquidGlass immediately.
      */
     public initPopupObserver(): void {
@@ -393,11 +675,6 @@ export class LiquidGlassAdapter {
     }
 
     private enhancePopupSurface(target: HTMLElement): void {
-        if (target.matches('#readingProgressBadge')) {
-            this.enhancePopup(target, READING_PROGRESS_GLASS_CONFIG);
-            return;
-        }
-
         this.enhancePopup(target);
     }
 
@@ -407,12 +684,15 @@ export class LiquidGlassAdapter {
     public initHomepageSurfaces(): void {
         if (typeof window === 'undefined' || this.isDestroyed) return;
 
+        LiquidGlassAdapter.syncPerformanceMode();
+        this.ensureRuntimeSync();
+
         // Enhance floating HUD docks (#mobileBottomBar, #unifiedAssistanceDock)
         for (const selector of DOCK_SELECTORS) {
             this.enhanceDock(selector);
         }
 
-        // Auto-enhance popups (update available, offline status indicator)
+        // Auto-enhance popups (update available, offline status indicator, reading progress badge)
         this.initPopupObserver();
     }
 
@@ -422,17 +702,40 @@ export class LiquidGlassAdapter {
     public initProspectusSurfaces(): void {
         if (typeof window === 'undefined' || this.isDestroyed) return;
 
+        LiquidGlassAdapter.syncPerformanceMode();
+        this.ensureRuntimeSync();
+
         // Auto-enhance popups (update available, offline status indicator)
         this.initPopupObserver();
     }
 
     /**
-     * Lifecycle teardown: removes event listeners and clears state.
+     * Lifecycle teardown: removes event listeners, stops glow pulses,
+     * destroys owned LiquidGlass surfaces, and clears internal state.
      */
     public destroy(): void {
         this.isDestroyed = true;
         this.popupObserver?.disconnect();
         this.popupObserver = null;
+
+        this.glowPulses.forEach((pulse) => {
+            try {
+                pulse.destroy();
+            } catch {
+                // Ignore glow pulse teardown error
+            }
+        });
+        this.glowPulses.clear();
+
+        this.enhancedSurfaces.forEach((el) => {
+            try {
+                LiquidGlass.destroy(el);
+            } catch {
+                // Ignore surface teardown error
+            }
+        });
+        this.enhancedSurfaces.clear();
+
         this.cleanups.forEach((cleanup) => {
             try {
                 cleanup();
@@ -441,5 +744,6 @@ export class LiquidGlassAdapter {
             }
         });
         this.cleanups = [];
+        this.runtimeSynced = false;
     }
 }
