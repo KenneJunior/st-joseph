@@ -16,7 +16,7 @@
 
 ## Overview
 
-**St. Joseph's Catholic Comprehensive College (SJCCC)** is a premier Catholic secondary boarding institution located in Mbengwi, Momo Division, in the North West Region of Cameroon. Founded in 1963 and administered under the Archdiocese of Bamenda, SJCCC balances academic rigour with Christian moral formation and technical craftsmanship under the leadership of Principal **Rev. Fr. Joseph Gael Kenne**.
+**St. Joseph's Catholic Comprehensive College (SJCCC)** is a premier Catholic secondary boarding institution located in Mbengwi, Momo Division, in the North West Region of Cameroon. Established on 28th May 1999 and administered under the Archdiocese of Bamenda, SJCCC balances academic rigour with Christian moral formation and technical craftsmanship under the leadership of Principal **Rev. Fr. Joseph Gael Kenne**.
 
 This repository hosts the official web platform for the college. Operating as a **dual-entrypoint Progressive Web App (PWA)**, the platform serves two core missions:
 1. **Interactive Digital Campus (`/` or `/index.html`)**: An interactive landing experience showcasing academic pathways, campus life, interactive 6-zone virtual tours, dynamic announcements, and direct admissions enquiries.

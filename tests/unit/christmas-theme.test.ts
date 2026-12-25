@@ -4,6 +4,7 @@ import {
     ChristmasTheme,
     isChristmasSeason,
     getChristmasGreeting,
+    buildChristmasCardShareData,
 } from '../../src/features/seasonal/ChristmasTheme.ts';
 import { STORAGE_KEYS } from '../../src/core/storage/storageKeys.ts';
 import { performanceManager } from '../../src/core/performance/PerformanceManager.ts';
@@ -18,7 +19,7 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
       <html>
         <head></head>
         <body>
-          <header id="mainHeader"><div class="header-inner"></div></header>
+          <header id="mainHeader"><div class="header-inner"><div class="logo-icon">SJCCC</div></div></header>
           <main>
             <section id="heroSection">
               <div class="school-header">
@@ -144,6 +145,7 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
             expect(document.documentElement.classList.contains('christmas-season')).toBe(true);
             expect(document.documentElement.getAttribute('data-season')).toBe('christmas');
             expect(document.querySelector('.christmas-garland')).not.toBeNull();
+            expect(document.querySelector('.christmas-logo-cap')).not.toBeNull();
             expect(document.getElementById('christmasGreetingCard')).not.toBeNull();
             expect(document.getElementById('principalChristmasCardSection')).not.toBeNull();
             expect(document.getElementById('christmasFooterBlessing')).not.toBeNull();
@@ -154,6 +156,7 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
             expect(document.documentElement.classList.contains('christmas-season')).toBe(false);
             expect(document.documentElement.getAttribute('data-season')).toBeNull();
             expect(document.querySelector('.christmas-garland')).toBeNull();
+            expect(document.querySelector('.christmas-logo-cap')).toBeNull();
             expect(document.getElementById('christmasGreetingCard')).toBeNull();
             expect(document.getElementById('principalChristmasCardSection')).toBeNull();
             expect(document.getElementById('christmasCardModal')).toBeNull();
@@ -199,6 +202,18 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
             expect(modal.hidden).toBe(false);
             expect(document.body.style.overflow).toBe('hidden');
             expect(document.documentElement.classList.contains('christmas-card-modal-open')).toBe(true);
+
+            // Zoom controls scale high-res card and reset cleanly
+            const zoomIn = modal.querySelector('[data-zoom-action="in"]') as HTMLButtonElement;
+            const zoomOut = modal.querySelector('[data-zoom-action="out"]') as HTMLButtonElement;
+            const zoomLevel = modal.querySelector('.christmas-card-modal__zoom-level') as HTMLButtonElement;
+            expect(zoomLevel.textContent).toBe('100%');
+            zoomIn.click();
+            expect(zoomLevel.textContent).toBe('150%');
+            expect(modal.classList.contains('is-zoomed')).toBe(true);
+            zoomOut.click();
+            expect(zoomLevel.textContent).toBe('100%');
+            expect(modal.classList.contains('is-zoomed')).toBe(false);
 
             // Escape closes modal and restores overflow
             document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
@@ -296,6 +311,49 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
             expect(liteTheme.isActive()).toBe(true);
             expect(document.getElementById('christmasSnowLayer')).toBeNull();
             liteTheme.destroy();
+        });
+
+        it('builds WhatsApp and SMS share links and opens inline fallback tray when Web Share is unavailable', async () => {
+            const shareData = buildChristmasCardShareData('https://saintjosephcollege.vercel.app/');
+            expect(shareData.url).toBe('https://saintjosephcollege.vercel.app/assets/ChristmasCard.jpg');
+            expect(shareData.whatsappUrl).toContain('https://wa.me/?text=');
+            expect(shareData.smsUrl).toContain('sms:?body=');
+
+            const originalNavDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+            Object.defineProperty(globalThis, 'navigator', {
+                value: {},
+                configurable: true,
+            });
+
+            try {
+                const theme = new ChristmasTheme({ date: new Date(2026, 11, 24) });
+                const shareBtn = document.getElementById('christmasCardShareBtn') as HTMLButtonElement;
+                const shareTray = document.getElementById('christmasCardShareTray') as HTMLElement;
+                expect(shareBtn).not.toBeNull();
+                expect(shareTray.hidden).toBe(true);
+
+                const mode = await theme.handleShareCard(shareBtn, shareTray);
+                expect(mode).toBe('fallback');
+                expect(shareTray.hidden).toBe(false);
+                expect(shareBtn.getAttribute('aria-expanded')).toBe('true');
+                expect(shareTray.querySelector('a.xmas-share-chip--whatsapp')?.getAttribute('href')).toContain('https://wa.me/?text=');
+                expect(shareTray.querySelector('a.xmas-share-chip--sms')?.getAttribute('href')).toContain('sms:?body=');
+
+                // Modal also provides a Share button + fallback tray
+                theme.openCardModal();
+                const modalShareBtn = document.getElementById('christmasCardModalShareBtn') as HTMLButtonElement;
+                const modalTray = document.getElementById('christmasCardModalShareTray') as HTMLElement;
+                expect(modalShareBtn).not.toBeNull();
+                expect(modalTray.hidden).toBe(true);
+                await theme.handleShareCard(modalShareBtn, modalTray);
+                expect(modalTray.hidden).toBe(false);
+
+                theme.destroy();
+            } finally {
+                if (originalNavDescriptor) {
+                    Object.defineProperty(globalThis, 'navigator', originalNavDescriptor);
+                }
+            }
         });
     });
 });

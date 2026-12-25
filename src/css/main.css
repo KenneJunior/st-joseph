@@ -57,6 +57,7 @@
 @import './features/quick-actions.css';
 @import './features/global-search.css';
 @import './features/christmas-theme.css';
+@import './features/gce-study-guide.css';
 
 /* Motion */
 @import './motion/keyframes.css';

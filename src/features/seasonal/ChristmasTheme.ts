@@ -45,10 +45,72 @@ const HOLLY_ICON_SVG = `
   <circle cx="21.5" cy="19.5" r="2.6" fill="#e03a4f"/>
 </svg>`.trim();
 
+const CHRISTMAS_CAP_SVG = `
+<svg class="christmas-cap-svg" viewBox="0 0 64 52" fill="none" aria-hidden="true" focusable="false">
+  <path d="M10 34C12 16 25 6 40 7c8 .6 15 5 18 14-5-2-9-2-13 0 2 5 2 10 2 13H10z" fill="#d91e2e"/>
+  <path d="M12 33C15 17 26 9 39 9c5 .3 9 2 12 5-7 0-14 4-18 11-4 4-6 6-7 8H12z" fill="#ef3340" opacity=".45"/>
+  <path d="M40 7c9 1 16 7 18 15" stroke="#a8121f" stroke-width="2" stroke-linecap="round"/>
+  <rect x="6" y="32" width="46" height="11" rx="5.5" fill="#ffffff"/>
+  <rect x="8" y="39" width="42" height="3" rx="1.5" fill="#e5e9f0"/>
+  <circle cx="56" cy="23" r="6" fill="#ffffff"/>
+  <circle cx="55" cy="22" r="2.2" fill="#f7f9fc"/>
+</svg>`.trim();
+
+const CHRISTMAS_BELL_SVG = `
+<svg class="christmas-bell-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+  <path d="M12 3a6 6 0 0 0-6 6v4.2L4.2 16a1 1 0 0 0 .8 1.6h14a1 1 0 0 0 .8-1.6L18 13.2V9a6 6 0 0 0-6-6z" fill="#f8d24c"/>
+  <path d="M9.5 18a2.5 2.5 0 0 0 5 0h-5z" fill="#c99518"/>
+  <circle cx="12" cy="2.5" r="1.4" fill="#e52d3e"/>
+</svg>`.trim();
+
+const CHRISTMAS_GIFT_SVG = `
+<svg class="christmas-gift-svg" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false">
+  <rect x="3" y="9" width="18" height="12" rx="2" fill="#d91e2e"/>
+  <rect x="2" y="6" width="20" height="4.5" rx="1.2" fill="#ef3340"/>
+  <rect x="10.5" y="6" width="3" height="15" fill="#f8d24c"/>
+  <rect x="3" y="13" width="18" height="2.4" fill="#f8d24c"/>
+  <path d="M12 6c-1.5-3-5-3-5-1s3 1 5 1zm0 0c1.5-3 5-3 5-1s-3 1-5 1z" stroke="#f8d24c" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`.trim();
+
 const SNOWFLAKE_GLYPHS = ['•', '✦', '❄', '•', '·', '✦'] as const;
 
 export const PRINCIPAL_CHRISTMAS_CARD_PATH = '/assets/ChristmasCard.jpg';
 export const PRINCIPAL_CHRISTMAS_CARD_DOWNLOAD_NAME = 'SJCCC-Christmas-Card-2027.jpg';
+
+export interface ChristmasCardShareData {
+    title: string;
+    text: string;
+    url: string;
+    whatsappUrl: string;
+    smsUrl: string;
+    copyText: string;
+}
+
+/**
+ * Builds canonical share links and text for WhatsApp, SMS, and native Web Share.
+ */
+export function buildChristmasCardShareData(origin?: string): ChristmasCardShareData {
+    const safeOrigin =
+        origin ??
+        (typeof window !== 'undefined' && window.location?.origin
+            ? window.location.origin
+            : 'https://saintjosephcollege.vercel.app');
+    const normalizedOrigin = safeOrigin.replace(/\/$/, '');
+    const url = `${normalizedOrigin}${PRINCIPAL_CHRISTMAS_CARD_PATH}`;
+    const title = 'SJCCC Christmas Card · 2027';
+    const text =
+        "Merry Christmas & Blessed New Year 2027 from Rev. Father Joseph Gael and St. Joseph's Catholic Comprehensive College, Mbengwi!";
+    const combined = `${text}\n\nView card: ${url}`;
+    const encoded = encodeURIComponent(combined);
+    return {
+        title,
+        text,
+        url,
+        whatsappUrl: `https://wa.me/?text=${encoded}`,
+        smsUrl: `sms:?body=${encoded}`,
+        copyText: combined,
+    };
+}
 
 /**
  * Determines whether the seasonal Christmas theme should be active.
@@ -123,12 +185,14 @@ export class ChristmasTheme {
     private active = false;
     private snowLayer: HTMLElement | null = null;
     private garlandEl: HTMLElement | null = null;
+    private logoCapEl: HTMLElement | null = null;
     private heroCardEl: HTMLElement | null = null;
     private footerCardEl: HTMLElement | null = null;
     private principalCardSectionEl: HTMLElement | null = null;
     private cardModalEl: HTMLElement | null = null;
     private cardModalTriggerEl: HTMLElement | null = null;
     private cardModalKeydownHandler: ((event: KeyboardEvent) => void) | null = null;
+    private cardZoom = 1;
     private prevBodyOverflow = '';
     private toggleBtnEl: HTMLButtonElement | null = null;
     private perfUnsubscribe: (() => void) | null = null;
@@ -197,6 +261,7 @@ export class ChristmasTheme {
 
         const greeting = getChristmasGreeting(this.now);
         this.mountGarland();
+        this.mountLogoCap();
         this.mountHeroGreeting(greeting);
         this.mountPrincipalCardSection();
         this.mountFooterBlessing(greeting);
@@ -241,6 +306,19 @@ export class ChristmasTheme {
         this.garlandEl = garland;
     }
 
+    private mountLogoCap(): void {
+        const logoBadge = document.querySelector<HTMLElement>('#mainHeader .logo-icon, header .logo-icon');
+        if (!logoBadge || logoBadge.querySelector('.christmas-logo-cap')) return;
+
+        logoBadge.classList.add('has-christmas-cap');
+        const cap = document.createElement('span');
+        cap.className = 'christmas-logo-cap';
+        cap.setAttribute('aria-hidden', 'true');
+        cap.innerHTML = CHRISTMAS_CAP_SVG;
+        logoBadge.appendChild(cap);
+        this.logoCapEl = cap;
+    }
+
     private mountHeroGreeting(greeting: ChristmasGreeting): void {
         if (document.getElementById('christmasGreetingCard')) return;
 
@@ -257,7 +335,7 @@ export class ChristmasTheme {
         previewBtn.id = 'christmasCardHeroPreview';
         previewBtn.className = 'christmas-greeting-card__thumb';
         previewBtn.setAttribute('aria-label', 'Preview and open the Christmas Card');
-        previewBtn.innerHTML = `<img src="${PRINCIPAL_CHRISTMAS_CARD_PATH}" alt="Christmas Card preview" loading="eager" decoding="async" />`;
+        previewBtn.innerHTML = `<span class="christmas-thumb-cap" aria-hidden="true">${CHRISTMAS_CAP_SVG}</span><img src="${PRINCIPAL_CHRISTMAS_CARD_PATH}" alt="Christmas Card preview" loading="eager" decoding="async" />`;
         previewBtn.addEventListener('click', () => {
             this.openCardModal(previewBtn);
         });
@@ -364,8 +442,9 @@ export class ChristmasTheme {
             </div>
             <div class="principal-xmas-content">
               <div class="principal-xmas-eyebrow">
-                ${STAR_ICON_SVG}
+                <span class="principal-xmas-cap" aria-hidden="true">${CHRISTMAS_CAP_SVG}</span>
                 <span>Official Seasonal Greeting · 2026 / 2027</span>
+                ${CHRISTMAS_BELL_SVG}
               </div>
               <h2 class="principal-xmas-title" id="principalXmasTitle">
                 Christmas Card
@@ -388,6 +467,16 @@ export class ChristmasTheme {
                   <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
                   <span>View Christmas Card</span>
                 </button>
+                <button
+                  type="button"
+                  class="principal-xmas-btn principal-xmas-btn--share"
+                  id="christmasCardShareBtn"
+                  aria-expanded="false"
+                  aria-controls="christmasCardShareTray"
+                >
+                  <i class="bi bi-share" aria-hidden="true"></i>
+                  <span>Share Card</span>
+                </button>
                 <a
                   class="principal-xmas-btn principal-xmas-btn--secondary"
                   href="${PRINCIPAL_CHRISTMAS_CARD_PATH}"
@@ -397,6 +486,7 @@ export class ChristmasTheme {
                   <span>Save Card</span>
                 </a>
               </div>
+              <div class="xmas-share-tray" id="christmasCardShareTray" hidden></div>
             </div>
           </div>
         `;
@@ -409,10 +499,148 @@ export class ChristmasTheme {
 
         const frameBtn = section.querySelector<HTMLButtonElement>('#principalChristmasCardTrigger');
         const openBtn = section.querySelector<HTMLButtonElement>('#christmasCardOpenBtn');
+        const shareBtn = section.querySelector<HTMLButtonElement>('#christmasCardShareBtn');
+        const shareTray = section.querySelector<HTMLElement>('#christmasCardShareTray');
         frameBtn?.addEventListener('click', () => this.openCardModal(frameBtn));
         openBtn?.addEventListener('click', () => this.openCardModal(openBtn));
+        if (shareBtn && shareTray) {
+            this.populateShareTray(shareTray);
+            shareBtn.addEventListener('click', () => {
+                void this.handleShareCard(shareBtn, shareTray);
+            });
+        }
 
         this.principalCardSectionEl = section;
+    }
+
+    private populateShareTray(tray: HTMLElement): void {
+        if (tray.childElementCount > 0) return;
+        const shareData = buildChristmasCardShareData();
+
+        const waLink = document.createElement('a');
+        waLink.className = 'xmas-share-chip xmas-share-chip--whatsapp';
+        waLink.href = shareData.whatsappUrl;
+        waLink.target = '_blank';
+        waLink.rel = 'noopener noreferrer';
+        waLink.innerHTML = '<i class="bi bi-whatsapp" aria-hidden="true"></i><span>WhatsApp</span>';
+
+        const smsLink = document.createElement('a');
+        smsLink.className = 'xmas-share-chip xmas-share-chip--sms';
+        smsLink.href = shareData.smsUrl;
+        smsLink.innerHTML = '<i class="bi bi-chat-dots" aria-hidden="true"></i><span>SMS</span>';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'xmas-share-chip xmas-share-chip--copy';
+        copyBtn.setAttribute('data-copy-share', 'true');
+        copyBtn.innerHTML = '<i class="bi bi-clipboard" aria-hidden="true"></i><span>Copy</span>';
+
+        const status = document.createElement('span');
+        status.className = 'xmas-share-status';
+        status.setAttribute('role', 'status');
+        status.setAttribute('aria-live', 'polite');
+
+        copyBtn.addEventListener('click', () => {
+            void this.copyShareText(shareData.copyText, status, copyBtn);
+        });
+
+        tray.appendChild(waLink);
+        tray.appendChild(smsLink);
+        tray.appendChild(copyBtn);
+        tray.appendChild(status);
+    }
+
+    private async copyShareText(text: string, statusEl: HTMLElement, btn: HTMLButtonElement): Promise<void> {
+        let copied = false;
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(text);
+                copied = true;
+            }
+        } catch {
+            copied = false;
+        }
+
+        if (!copied) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', 'true');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                copied = document.execCommand('copy');
+                ta.remove();
+            } catch {
+                copied = false;
+            }
+        }
+
+        const label = btn.querySelector('span');
+        if (copied) {
+            statusEl.textContent = 'Copied for sharing!';
+            if (label) label.textContent = 'Copied';
+        } else {
+            statusEl.textContent = 'Tap WhatsApp or SMS to share.';
+        }
+        window.setTimeout(() => {
+            if (label) label.textContent = 'Copy';
+            statusEl.textContent = '';
+        }, 2500);
+    }
+
+    public async handleShareCard(triggerBtn: HTMLButtonElement, trayEl: HTMLElement): Promise<'native' | 'fallback' | 'cancelled'> {
+        const shareData = buildChristmasCardShareData();
+        const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+
+        if (nav && typeof nav.share === 'function') {
+            // Try sharing the actual card image file when supported (modern Android Chrome / Safari)
+            if (typeof nav.canShare === 'function' && typeof File === 'function' && typeof fetch === 'function') {
+                try {
+                    const response = await fetch(PRINCIPAL_CHRISTMAS_CARD_PATH);
+                    if (response.ok) {
+                        const blob = await response.blob();
+                        const cardFile = new File([blob], PRINCIPAL_CHRISTMAS_CARD_DOWNLOAD_NAME, {
+                            type: blob.type || 'image/jpeg',
+                        });
+                        if (nav.canShare({ files: [cardFile] })) {
+                            await nav.share({
+                                files: [cardFile],
+                                title: shareData.title,
+                                text: shareData.text,
+                            });
+                            return 'native';
+                        }
+                    }
+                } catch (err) {
+                    if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') {
+                        return 'cancelled';
+                    }
+                    // Fall through to link/text Web Share
+                }
+            }
+
+            try {
+                await nav.share({
+                    title: shareData.title,
+                    text: shareData.text,
+                    url: shareData.url,
+                });
+                return 'native';
+            } catch (err) {
+                if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') {
+                    return 'cancelled';
+                }
+            }
+        }
+
+        // Toggle inline WhatsApp / SMS / Copy fallback tray (zero window.open / window.alert)
+        this.populateShareTray(trayEl);
+        const nextOpen = trayEl.hidden;
+        trayEl.hidden = !nextOpen;
+        triggerBtn.setAttribute('aria-expanded', String(nextOpen));
+        return 'fallback';
     }
 
     public openCardModal(triggerEl?: HTMLElement | null): void {
@@ -429,6 +657,7 @@ export class ChristmasTheme {
         this.cardModalTriggerEl = triggerEl ?? (document.activeElement as HTMLElement | null);
         this.prevBodyOverflow = document.body.style.overflow;
         document.body.style.overflow = 'hidden';
+        this.setCardZoom(1);
 
         modal.hidden = false;
         modal.setAttribute('aria-hidden', 'false');
@@ -446,15 +675,67 @@ export class ChristmasTheme {
             if (event.key === 'Escape') {
                 event.preventDefault();
                 this.closeCardModal();
+            } else if (event.key === '+' || event.key === '=') {
+                event.preventDefault();
+                this.setCardZoom(this.cardZoom + 0.5);
+            } else if (event.key === '-') {
+                event.preventDefault();
+                this.setCardZoom(this.cardZoom - 0.5);
+            } else if (event.key === '0') {
+                event.preventDefault();
+                this.setCardZoom(1);
             }
         };
         document.addEventListener('keydown', this.cardModalKeydownHandler);
+    }
+
+    public setCardZoom(nextZoom: number): void {
+        const clamped = Math.max(1, Math.min(2.5, Math.round(nextZoom * 100) / 100));
+        this.cardZoom = clamped;
+
+        const modal = this.cardModalEl;
+        if (!modal) return;
+
+        const img = modal.querySelector<HTMLImageElement>('.christmas-card-modal__image');
+        const readout = modal.querySelector<HTMLElement>('.christmas-card-modal__zoom-level');
+        const zoomOutBtn = modal.querySelector<HTMLButtonElement>('[data-zoom-action="out"]');
+        const zoomInBtn = modal.querySelector<HTMLButtonElement>('[data-zoom-action="in"]');
+        const viewport = modal.querySelector<HTMLElement>('.christmas-card-modal__viewport');
+
+        const isZoomed = clamped > 1;
+        modal.classList.toggle('is-zoomed', isZoomed);
+
+        if (img) {
+            if (isZoomed) {
+                img.style.width = `${Math.round(clamped * 100)}%`;
+                img.style.maxWidth = 'none';
+                img.style.maxHeight = 'none';
+            } else {
+                img.style.width = '';
+                img.style.maxWidth = '';
+                img.style.maxHeight = '';
+            }
+        }
+        if (readout) {
+            readout.textContent = `${Math.round(clamped * 100)}%`;
+        }
+        if (zoomOutBtn) {
+            zoomOutBtn.disabled = clamped <= 1;
+        }
+        if (zoomInBtn) {
+            zoomInBtn.disabled = clamped >= 2.5;
+        }
+        if (viewport && !isZoomed) {
+            viewport.scrollTop = 0;
+            viewport.scrollLeft = 0;
+        }
     }
 
     public closeCardModal(): void {
         const modal = this.cardModalEl;
         if (!modal || modal.hidden) return;
 
+        this.setCardZoom(1);
         modal.classList.remove('is-open');
         modal.hidden = true;
         modal.setAttribute('aria-hidden', 'true');
@@ -493,10 +774,47 @@ export class ChristmasTheme {
           <div class="christmas-card-modal__dialog">
             <div class="christmas-card-modal__bar">
               <div class="christmas-card-modal__heading">
-                ${STAR_ICON_SVG}
+                <span class="christmas-modal-cap" aria-hidden="true">${CHRISTMAS_CAP_SVG}</span>
                 <span id="christmasCardModalTitle">Christmas Card · 2027</span>
               </div>
               <div class="christmas-card-modal__bar-actions">
+                <div class="christmas-card-modal__zoom" role="group" aria-label="Zoom controls">
+                  <button
+                    type="button"
+                    class="christmas-card-modal__zoom-btn"
+                    data-zoom-action="out"
+                    aria-label="Zoom out"
+                    disabled
+                  >
+                    <i class="bi bi-dash-lg" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    type="button"
+                    class="christmas-card-modal__zoom-level"
+                    data-zoom-action="reset"
+                    aria-label="Reset zoom to fit screen"
+                    title="Reset zoom"
+                  >100%</button>
+                  <button
+                    type="button"
+                    class="christmas-card-modal__zoom-btn"
+                    data-zoom-action="in"
+                    aria-label="Zoom in"
+                  >
+                    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="christmas-card-modal__share"
+                  id="christmasCardModalShareBtn"
+                  aria-label="Share the Christmas Card on WhatsApp or SMS"
+                  aria-expanded="false"
+                  aria-controls="christmasCardModalShareTray"
+                >
+                  <i class="bi bi-share" aria-hidden="true"></i>
+                  <span>Share</span>
+                </button>
                 <a
                   class="christmas-card-modal__download"
                   href="${PRINCIPAL_CHRISTMAS_CARD_PATH}"
@@ -516,13 +834,18 @@ export class ChristmasTheme {
                 </button>
               </div>
             </div>
+            <div class="xmas-share-tray xmas-share-tray--modal" id="christmasCardModalShareTray" hidden></div>
             <div class="christmas-card-modal__viewport">
               <img
                 src="${PRINCIPAL_CHRISTMAS_CARD_PATH}"
                 alt="Official 2027 Christmas Card from Rev. Father Joseph Gael, Principal of St. Joseph Catholic Comprehensive College, Mbengwi"
                 class="christmas-card-modal__image"
                 decoding="async"
+                title="Double-tap or use + / − to zoom"
               />
+            </div>
+            <div class="christmas-card-modal__hint" aria-hidden="true">
+              <span>Use <strong>+ / −</strong> or double-tap the card to read in high resolution</span>
             </div>
           </div>
         `;
@@ -531,8 +854,31 @@ export class ChristmasTheme {
             const target = event.target as HTMLElement | null;
             if (target?.closest('[data-close-modal="true"]')) {
                 this.closeCardModal();
+                return;
+            }
+            const zoomAction = target?.closest<HTMLElement>('[data-zoom-action]')?.dataset.zoomAction;
+            if (zoomAction === 'in') {
+                this.setCardZoom(this.cardZoom + 0.5);
+            } else if (zoomAction === 'out') {
+                this.setCardZoom(this.cardZoom - 0.5);
+            } else if (zoomAction === 'reset') {
+                this.setCardZoom(1);
             }
         });
+
+        const modalImg = modal.querySelector<HTMLImageElement>('.christmas-card-modal__image');
+        modalImg?.addEventListener('dblclick', () => {
+            this.setCardZoom(this.cardZoom > 1 ? 1 : 1.75);
+        });
+
+        const modalShareBtn = modal.querySelector<HTMLButtonElement>('#christmasCardModalShareBtn');
+        const modalShareTray = modal.querySelector<HTMLElement>('#christmasCardModalShareTray');
+        if (modalShareBtn && modalShareTray) {
+            this.populateShareTray(modalShareTray);
+            modalShareBtn.addEventListener('click', () => {
+                void this.handleShareCard(modalShareBtn, modalShareTray);
+            });
+        }
 
         document.body.appendChild(modal);
         this.cardModalEl = modal;
@@ -549,8 +895,10 @@ export class ChristmasTheme {
         blessing.id = 'christmasFooterBlessing';
         blessing.className = 'christmas-footer-blessing';
         blessing.innerHTML = `
+          ${CHRISTMAS_GIFT_SVG}
           ${HOLLY_ICON_SVG}
           <span class="christmas-footer-blessing__text">${this.escapeText(greeting.footer)}</span>
+          ${CHRISTMAS_BELL_SVG}
           ${STAR_ICON_SVG}
         `;
 
@@ -677,6 +1025,9 @@ export class ChristmasTheme {
         this.removeSnowLayer();
         this.garlandEl?.remove();
         this.garlandEl = null;
+        this.logoCapEl?.parentElement?.classList.remove('has-christmas-cap');
+        this.logoCapEl?.remove();
+        this.logoCapEl = null;
         this.heroCardEl?.remove();
         this.heroCardEl = null;
         this.footerCardEl?.remove();
