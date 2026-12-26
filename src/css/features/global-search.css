@@ -62,19 +62,19 @@
 
 @media (max-width: 480px) {
   .mobile-bottom-bar .mobile-bottom-item {
-    padding: 2px 1px;
+    padding: 2px 1.5px;
   }
 
   .mobile-bottom-bar .mobile-bottom-label {
-    font-size: clamp(0.41rem, 0.34rem + 0.22vw, 0.47rem);
-    letter-spacing: -0.25px;
+    font-size: clamp(0.49rem, 0.42rem + 0.22vw, 0.54rem);
+    letter-spacing: -0.015em;
   }
 }
 
 @media (max-width: 359px) {
   .mobile-bottom-bar .mobile-bottom-label {
-    font-size: 0.40rem;
-    letter-spacing: -0.28px;
+    font-size: 0.45rem;
+    letter-spacing: -0.025em;
   }
 }
 

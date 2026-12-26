@@ -670,8 +670,8 @@
       <i class="bi bi-sun-fill theme-icon-light" aria-hidden="true"></i>
       <i class="bi bi-moon-stars-fill theme-icon-dark" aria-hidden="true"></i>
       <span class="mobile-bottom-label">
-        <span class="theme-name-text theme-name-light">Light Mode</span>
-        <span class="theme-name-text theme-name-dark">Dark Mode</span>
+        <span class="theme-name-text theme-name-light">Light</span>
+        <span class="theme-name-text theme-name-dark">Dark</span>
       </span>
     </button>
     <a href="#heroSection" class="mobile-bottom-item mobile-bottom-item--home active" data-nav-target="heroSection"
@@ -682,7 +682,7 @@
     <a href="#academics" class="mobile-bottom-item mobile-bottom-item--academics" data-nav-target="academics"
       aria-label="Academics" toolDescription="Navigate to Academics section">
       <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
-      <span class="mobile-bottom-label">Academics</span>
+      <span class="mobile-bottom-label"><span class="lbl-full">Academics</span><span class="lbl-short">Acad.</span></span>
     </a>
     <a href="#schoolDatesSection" class="mobile-bottom-item mobile-bottom-item--dates"
       data-nav-target="schoolDatesSection" aria-label="School Dates"
@@ -708,7 +708,7 @@
     <a href="#location" class="mobile-bottom-item mobile-bottom-item--location" data-nav-target="location"
       aria-label="Location" toolDescription="View Campus Location &amp; Directions">
       <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
-      <span class="mobile-bottom-label">Location</span>
+      <span class="mobile-bottom-label"><span class="lbl-full">Location</span><span class="lbl-short">Place</span></span>
     </a>
     <button type="button" class="mobile-bottom-item mobile-bottom-item--search" id="bottomSearchBtn"
       aria-label="Search Site" aria-haspopup="dialog" aria-controls="globalSearchModal" aria-expanded="false"
@@ -722,7 +722,7 @@
         <i class="bi bi-bell-fill" aria-hidden="true"></i>
         <span class="bottom-reminders-badge is-zero" id="bottomRemindersBadge">0</span>
       </div>
-      <span class="mobile-bottom-label">Reminders</span>
+      <span class="mobile-bottom-label"><span class="lbl-full">Reminders</span><span class="lbl-short">Alerts</span></span>
     </button>
     <button type="button" class="mobile-bottom-item mobile-bottom-item--menu mobile-bottom-toggle"
       id="bottomNavMenuToggle" aria-label="Open Full Navigation Menu" aria-controls="navMenu" aria-expanded="false"
@@ -874,7 +874,7 @@
             <div class="stat-icon"><i class="bi bi-people-fill"></i></div>
             <div class="stat-number" data-target="150" data-suffix="+">0</div>
             <div class="stat-label">Students Enrolled</div>
-            <div class="stat-context">Growing together in 2025/2026</div>
+            <div class="stat-context">Growing together in 2026/2027</div>
           </div>
           <div class="stat-card reveal reveal-delay-3">
             <div class="stat-icon"><i class="bi bi-diagram-3-fill"></i></div>
@@ -1929,6 +1929,21 @@
           </article>
         </div>
 
+      </div>
+    </section>
+
+    <!-- ==================== STUDENT STUDY RESOURCES & PAST GCE GUIDE ==================== -->
+    <section id="gceStudyGuideSection" class="gce-study-section section-padding cream-bg" aria-labelledby="gceStudyGuideTitle">
+      <div class="gce-study-container">
+        <div class="gce-study-header text-center">
+          <span class="section-label">Student Corner · Offline-Ready</span>
+          <h2 class="section-title" id="gceStudyGuideTitle">Study Resources &amp; Past GCE Guide</h2>
+          <div class="section-divider"></div>
+          <p class="section-subtitle">
+            Data-saver revision guidance, past-paper habits, and a saved readiness checklist designed to work smoothly even on slow or offline mobile connections.
+          </p>
+        </div>
+        <div id="gceStudyGuideMount"></div>
       </div>
     </section>
 
@@ -2996,7 +3011,7 @@
                 <i class="bi bi-building" aria-hidden="true"></i> Institutional Campus
               </span>
               <h3 class="location-college-name">Saint Joseph Catholic Comprehensive College</h3>
-              <p class="location-motto-quote">"Edificamus Regnum Dei" · Founded 1963 · Archdiocese of Bamenda</p>
+              <p class="location-motto-quote">"Edificamus Regnum Dei" · Founded 1999 · Archdiocese of Bamenda</p>
             </div>
 
             <ul class="location-meta-list" role="list">
@@ -3266,6 +3281,74 @@
             </div>
           </div>
         </div>
+        <details class="enquiry-summary-builder" id="enquirySummaryBuilder">
+          <summary class="enquiry-summary-toggle">
+            <span class="enquiry-summary-toggle-label">
+              <i class="bi bi-card-checklist" aria-hidden="true"></i>
+              <span>Quick WhatsApp Summary Builder</span>
+            </span>
+            <span class="enquiry-summary-toggle-hint">Optional</span>
+          </summary>
+          <div class="enquiry-summary-body">
+            <p class="enquiry-summary-intro">Pick your details below to draft a clear, ready-to-send enquiry message.</p>
+            <div class="enquiry-summary-grid">
+              <label class="enquiry-summary-field" for="enqBuilderClass">
+                <span>Entry Class</span>
+                <select id="enqBuilderClass">
+                  <option value="Form 1">Form 1</option>
+                  <option value="Form 2">Form 2</option>
+                  <option value="Form 3">Form 3</option>
+                  <option value="Form 4">Form 4</option>
+                  <option value="Form 5">Form 5</option>
+                  <option value="Lower Sixth (Arts)">Lower Sixth (Arts)</option>
+                  <option value="Lower Sixth (Science)">Lower Sixth (Science)</option>
+                  <option value="Lower Sixth (Commercial)">Lower Sixth (Commercial)</option>
+                  <option value="Upper Sixth">Upper Sixth</option>
+                </select>
+              </label>
+              <label class="enquiry-summary-field" for="enqBuilderPathway">
+                <span>Pathway</span>
+                <select id="enqBuilderPathway">
+                  <option value="General Grammar">General Grammar</option>
+                  <option value="Technical (Form 1–3)">Technical (Form 1–3)</option>
+                  <option value="Undecided">Undecided / Need advice</option>
+                </select>
+              </label>
+              <label class="enquiry-summary-field" for="enqBuilderBoarding">
+                <span>Boarding</span>
+                <select id="enqBuilderBoarding">
+                  <option value="Full Boarding">Full Boarding</option>
+                  <option value="Need boarding info">Need boarding details</option>
+                </select>
+              </label>
+              <label class="enquiry-summary-field" for="enqBuilderTopic">
+                <span>Enquiry Topic</span>
+                <select id="enqBuilderTopic">
+                  <option value="Admission &amp; Entrance">Admission &amp; Entrance</option>
+                  <option value="School Fees &amp; Installments">Fees &amp; Installments</option>
+                  <option value="Transfer Request">Transfer Request</option>
+                  <option value="Campus Visit">Campus Visit</option>
+                  <option value="General Question">General Question</option>
+                </select>
+              </label>
+            </div>
+            <div class="enquiry-summary-preview-wrap">
+              <span class="enquiry-summary-preview-label">Preview</span>
+              <p class="enquiry-summary-preview" id="enqBuilderPreview" aria-live="polite"></p>
+            </div>
+            <div class="enquiry-summary-actions">
+              <button type="button" class="enquiry-summary-btn enquiry-summary-btn--apply" id="enqBuilderApplyBtn">
+                <i class="bi bi-arrow-down-circle" aria-hidden="true"></i>
+                <span>Use in Message</span>
+              </button>
+              <button type="button" class="enquiry-summary-btn enquiry-summary-btn--copy" id="enqBuilderCopyBtn">
+                <i class="bi bi-clipboard" aria-hidden="true"></i>
+                <span>Copy Summary</span>
+              </button>
+            </div>
+            <p class="enquiry-summary-status" id="enqBuilderStatus" role="status" aria-live="polite"></p>
+          </div>
+        </details>
         <div class="form-group form-group--floating form-group--textarea">
           <div class="message-field-wrapper">
             <textarea id="enqMessage" name="enqMessage" rows="4" placeholder="Type your message here..." maxlength="500"

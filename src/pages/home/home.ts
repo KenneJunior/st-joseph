@@ -46,6 +46,9 @@ import { TestimonialsSection } from '../../features/testimonials/TestimonialsSec
 import { QuickActionsMenu } from '../../features/quick-actions/QuickActionsMenu.ts';
 import { ReadingProgressIndicator } from '../../ui/navigation/ReadingProgressIndicator.ts';
 import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
+import { EnquirySummaryBuilder } from '../../features/enquiry/EnquirySummaryBuilder.ts';
+import { GceStudyGuide } from '../../features/academic/GceStudyGuide.ts';
+import { ChristmasTheme } from '../../features/seasonal/ChristmasTheme.ts';
 
 export class HomeApp {
     constructor() {
@@ -201,6 +204,9 @@ export class HomeApp {
             HOME_SELECTORS.whatsappRoutingToggle
         );
 
+        // 15b. WhatsApp-ready admission enquiry summary builder
+        new EnquirySummaryBuilder();
+
         // 16. Smooth typing micro-interactions
         new SmoothTypingEffect(HOME_SELECTORS.formInputs);
 
@@ -276,6 +282,7 @@ export class HomeApp {
                 { id: 'schoolDatesSection', label: 'Dates & Milestones' },
                 { id: 'news-events', label: 'News & Announcements' },
                 { id: 'results', label: 'GCE Academic Results' },
+                { id: 'gceStudyGuideSection', label: 'Study Resources & GCE Guide' },
                 { id: 'campus', label: 'Campus Life & Facilities' },
                 { id: 'campusMapSection', label: 'Virtual Campus Map' },
                 { id: 'testimonials', label: 'Voices of SJCCC' },
@@ -286,6 +293,12 @@ export class HomeApp {
 
         // 25. Global Keyword Search Modal (Bottom Pill Search, Header Search, Ctrl+K)
         new GlobalSearchModal();
+
+        // 25b. Student Study Resources & Past GCE Guide (offline-ready, low-data)
+        new GceStudyGuide();
+
+        // 26. Automatic Seasonal Christmas Theme (Dec 1 – Jan 7, auto-off Jan 8)
+        new ChristmasTheme({ page: 'home' });
     }
 
     /**

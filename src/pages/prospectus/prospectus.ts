@@ -14,6 +14,7 @@ import { OfflineIndicator } from '../../features/offline/OfflineIndicator.ts';
 import { LiquidGlassAdapter } from '../../ui/effects/LiquidGlassAdapter.ts';
 import { downloadProspectusPdf } from '../../features/prospectus/prospectusPdfExport.ts';
 import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
+import { ChristmasTheme } from '../../features/seasonal/ChristmasTheme.ts';
 import { initFirebaseWebMessaging } from '../../services/firebaseMessaging.ts';
 import { COLLEGE_PROFILE } from '../../data/collegeProfile.ts';
 import { TUITION_FEES } from '../../data/tuitionFees.ts';
@@ -147,7 +148,11 @@ export class ProspectusApp {
         // 10. Firebase Cloud Messaging Web Push (Desktop & Mobile browsers)
         void initFirebaseWebMessaging();
 
-        // 11. Development logger
+        // 11. Automatic Seasonal Christmas Theme (Dec 1 – Jan 7, auto-off Jan 8)
+        const christmasTheme = new ChristmasTheme({ page: 'prospectus' });
+        this.cleanups.push(() => christmasTheme.destroy());
+
+        // 12. Development logger
         new InitLogger();
     }
 

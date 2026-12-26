@@ -72,7 +72,7 @@ flowchart TD
 - **HTML Relationship**: Dynamically rendered on homepage; static milestone table in `prospectus.html`.
 
 ### 5. `collegeProfile.ts`
-- **Purpose**: Legal institutional metadata, founding history (est. 1963), Latin motto, and contact endpoints.
+- **Purpose**: Legal institutional metadata, founding history (est. 1999), Latin motto, and contact endpoints.
 - **Canonical Entities**: `COLLEGE_PROFILE` (Principal Rev. Fr. Joseph Gael Kenne, Archdiocese of Bamenda, Mbengwi coordinates).
 - **Consumers**: Used across both pages for metadata, footer text, and contact links.
 

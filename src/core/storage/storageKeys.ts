@@ -46,6 +46,10 @@ export const STORAGE_KEYS = {
     FCM_WEB_TOKEN: 'sjccc-fcm-web-token',
     /** LocalStorage key for subscribed FCM push topics (e.g. 'school-announcements') */
     FCM_SUBSCRIBED_TOPICS: 'sjccc-fcm-subscribed-topics',
+    /** LocalStorage key for seasonal Christmas snowfall/lights toggle ('on' | 'off') */
+    CHRISTMAS_EFFECTS: 'sjccc-christmas-effects',
+    /** LocalStorage key for offline Student Study & Past GCE readiness checklist */
+    GCE_STUDY_CHECKLIST: 'sjccc-gce-study-checklist',
 } as const;
 
 export type StorageKey = typeof STORAGE_KEYS[keyof typeof STORAGE_KEYS];

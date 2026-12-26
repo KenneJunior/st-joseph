@@ -15,7 +15,7 @@
 
 /* 1. Quick Actions Button in Unified Dock (Apple Haptic Micro-Interactions) */
 .unified-dock-btn--quick {
-  color: var(--sj-gold-500, #c9a229);
+  color: var(--ai-dock-text-ai, #6E4E0A);
   position: relative;
   transition: transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1),
               background 220ms ease,
@@ -32,7 +32,7 @@
 
 .unified-dock-btn--quick i {
   font-size: 0.94rem;
-  color: var(--sj-gold-500, #c9a229);
+  color: var(--ai-dock-text-ai, #6E4E0A);
   display: inline-block;
   transform-origin: center;
   transition: transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1),
