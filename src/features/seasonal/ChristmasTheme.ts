@@ -397,10 +397,17 @@ export class ChristmasTheme {
                 return;
             }
         } else {
-            const masthead = document.querySelector('.prospectus-hero__content, .hero-inner, main');
-            if (masthead) {
-                masthead.insertBefore(card, masthead.firstChild);
+            const explicitMasthead = document.querySelector('.prospectus-hero__content, .hero-inner');
+            if (explicitMasthead) {
+                explicitMasthead.insertBefore(card, explicitMasthead.firstChild);
                 this.heroCardEl = card;
+                return;
+            }
+            const mainEl = document.querySelector('main');
+            if (mainEl && mainEl.parentNode) {
+                mainEl.parentNode.insertBefore(card, mainEl);
+                this.heroCardEl = card;
+                return;
             }
         }
     }
@@ -902,11 +909,15 @@ export class ChristmasTheme {
           ${STAR_ICON_SVG}
         `;
 
-        const copyright = footer.querySelector('.copyright');
-        if (copyright) {
-            footer.insertBefore(blessing, copyright);
+        if (this.page === 'prospectus' && footer.classList.contains('foot') && footer.parentNode) {
+            footer.parentNode.insertBefore(blessing, footer.nextSibling);
         } else {
-            footer.appendChild(blessing);
+            const copyright = footer.querySelector('.copyright');
+            if (copyright) {
+                footer.insertBefore(blessing, copyright);
+            } else {
+                footer.appendChild(blessing);
+            }
         }
         this.footerCardEl = blessing;
     }

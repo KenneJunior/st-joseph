@@ -154,7 +154,7 @@ export const INTENT_RULES: readonly IntentRule[] = [
         intent: 'program',
         weight: 5,
         patterns: [
-            /\b(programs?|programmes?|curriculum|departments?|subjects?|courses?|syllabus|mechanics?|tailoring|masonry|electrical)\b/i,
+            /\b(programs?|programmes?|curriculum|departments?|subjects?|courses?|syllabus|mechanics?|tailoring|masonry|electrical|gce|o-?level|a-?level|results?|pass\s+rate)\b/i,
         ],
     },
 
@@ -178,7 +178,7 @@ export const INTENT_RULES: readonly IntentRule[] = [
         intent: 'discipline',
         weight: 5,
         patterns: [
-            /\b(discipline|uniforms?|cardigan|sandals|dormitory|dormitories|contraband|bullying|expulsion)\b/i,
+            /\b(discipline|rules?|regulations?|boarding|hostels?|uniforms?|cardigan|sandals|dormitory|dormitories|contraband|bullying|expulsion)\b/i,
         ],
     },
 
@@ -251,7 +251,9 @@ export const INTENT_RULES: readonly IntentRule[] = [
         intent: 'schedule',
         weight: 5,
         patterns: [
-            /\b(resumption|reopening|vacation|mid-term|holiday|calendar|dates?|mock\s+exams?)\b/i,
+            /\b(resumption|reopening|vacation|mid-term|holiday|calendar|dates?|mock\s+exams?|christmas\s+holiday|easter)\b/i,
+            /\b(next|first|second|third|school)\s+term\b/i,
+            /\bterm\s*[123]\b/i,
         ],
     },
 ];

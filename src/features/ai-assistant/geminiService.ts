@@ -188,12 +188,12 @@ export class GeminiService {
             const isAbort = error instanceof Error && error.name === 'AbortError';
 
             if (isAbort) {
-                return {
-                    text: 'The request timed out. Please check your network connection and try again, or reach us directly at **+237 682 760 271**.',
-                    isFallback: true,
-                    source: 'offline',
-                    error: 'TIMEOUT',
-                };
+                return this.generateOfflineFallback(
+                    trimmedPrompt,
+                    'The live service timed out on this connection. Here is verified information from SJCCC records:',
+                    'TIMEOUT',
+                    options.context
+                );
             }
 
             // General network failure

@@ -227,6 +227,22 @@ describe('Gemini AI Service & Server Proxy Integration', () => {
             await service.sendMessage('Hello');
             expect(clearTimeoutSpy).toHaveBeenCalled();
         });
+
+        it('should serve verified offline guidance and clear timeout handle on AbortError', async () => {
+            const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+            const abortErr = new Error('The operation was aborted.');
+            abortErr.name = 'AbortError';
+
+            globalThis.fetch = vi.fn().mockRejectedValue(abortErr);
+            vi.spyOn(service, 'isOnline').mockReturnValue(true);
+
+            const result = await service.sendMessage('What is the OPSEC account number?');
+            expect(clearTimeoutSpy).toHaveBeenCalled();
+            expect(result.isFallback).toBe(true);
+            expect(result.source).toBe('offline');
+            expect(result.error).toBe('TIMEOUT');
+            expect(result.text).toContain('100117');
+        });
     });
 
     describe('Turn-Aware History Trimming', () => {

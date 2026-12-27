@@ -113,6 +113,14 @@ describe('SJCCC Weighted Offline Intent Engine & Guardrails', () => {
         });
     });
 
+    describe('Additional Common Student & Parent Queries', () => {
+        it('should classify boarding rules, term dates, and GCE results queries accurately', () => {
+            expect(classifyOfflineIntent('What are the boarding rules?').intent).toBe('discipline');
+            expect(classifyOfflineIntent('When is the next term?').intent).toBe('schedule');
+            expect(classifyOfflineIntent('What about GCE results?').intent).toBe('program');
+        });
+    });
+
     describe('Out of Scope & Ambiguity Guardrails', () => {
         it('should detect off-topic queries and NEVER return greeting', () => {
             const res1 = classifyOfflineIntent('What is quantum mechanics?');

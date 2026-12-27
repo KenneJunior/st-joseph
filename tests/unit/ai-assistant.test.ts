@@ -393,5 +393,24 @@ describe('SJCCC AI Guidance Assistant Unit Tests', () => {
                 })
             );
         });
+
+        it('should render bullet lists with inline bold and italics cleanly without breaking list tags', async () => {
+            vi.spyOn(geminiService, 'sendMessage').mockResolvedValueOnce({
+                text: '### Payment Guide\n*   **Bank:** OPSEC *Microfinance*\n*   **Account:** 100117 <script>alert(1)</script>',
+                isFallback: true,
+                source: 'offline',
+            });
+
+            await widget.handleUserPrompt('OPSEC details');
+
+            const messageList = document.getElementById('sjcccAiMessageList');
+            const assistantRow = messageList?.children.find((c) => c.className.includes('sjccc-msg-row--assistant'));
+            expect(assistantRow?.innerHTML).toContain('<h4>Payment Guide</h4>');
+            expect(assistantRow?.innerHTML).toContain('<ul>');
+            expect(assistantRow?.innerHTML).toContain('<li><strong>Bank:</strong> OPSEC <em>Microfinance</em></li>');
+            expect(assistantRow?.innerHTML).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+            expect(assistantRow?.innerHTML).not.toContain('<script>');
+            expect(assistantRow?.innerHTML).toContain('Verified Offline Guide');
+        });
     });
 });

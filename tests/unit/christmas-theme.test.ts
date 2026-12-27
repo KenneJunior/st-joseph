@@ -249,6 +249,30 @@ describe('ChristmasTheme — Automatic Seasonal Window & Controls', () => {
             expect(document.body.style.overflow).toBe('');
         });
 
+        it('mounts the Christmas greeting card outside <main class="grid"> and footer blessing outside <footer class="foot"> on the real prospectus layout', () => {
+            document.body.innerHTML = `
+              <header id="mainHeader"><div class="header-inner"></div></header>
+              <div class="container" id="printableArea">
+                <div class="ticker"></div>
+                <main class="grid"><section class="card c4"></section></main>
+                <footer id="contact-notices" class="foot"><div class="card"></div></footer>
+                <div class="strip"></div>
+              </div>
+            `;
+            const theme = new ChristmasTheme({ date: new Date(2026, 11, 24), page: 'prospectus' });
+            const card = document.getElementById('christmasGreetingCard') as HTMLElement;
+            expect(card).not.toBeNull();
+            expect(card.parentElement?.id).toBe('printableArea');
+            expect(card.nextElementSibling?.tagName).toBe('MAIN');
+
+            const blessing = document.getElementById('christmasFooterBlessing') as HTMLElement;
+            expect(blessing).not.toBeNull();
+            expect(blessing.parentElement?.id).toBe('printableArea');
+            expect(blessing.previousElementSibling?.id).toBe('contact-notices');
+            expect(blessing.nextElementSibling?.className).toBe('strip');
+            theme.destroy();
+        });
+
         it('persists snowfall toggle preference and updates snow layer', () => {
             const theme = new ChristmasTheme({ date: new Date(2026, 11, 24) });
             expect(document.getElementById('christmasSnowLayer')).not.toBeNull();

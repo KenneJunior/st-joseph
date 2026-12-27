@@ -567,6 +567,11 @@ body.dark-mode .sjccc-ai-avatar i {
   box-shadow: 0 0 5px #10b981;
 }
 
+.sjccc-ai-avatar__status--offline {
+  background: #f59e0b;
+  box-shadow: 0 0 5px rgba(245, 158, 11, 0.75);
+}
+
 .sjccc-ai-header__info {
   display: flex;
   flex-direction: column;
@@ -623,6 +628,19 @@ body.dark-mode .sjccc-ai-avatar i {
   font-weight: 700;
   letter-spacing: 0.02em;
   flex-shrink: 0;
+}
+
+.sjccc-ai-header__badge--offline {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #92400e;
+}
+
+body.dark-mode .sjccc-ai-header__badge--offline,
+html.dark-mode .sjccc-ai-header__badge--offline {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: rgba(251, 191, 36, 0.50);
+  color: #fde68a;
 }
 
 .sjccc-ai-header__actions {
@@ -1199,6 +1217,29 @@ html.dark-mode .sjccc-msg-row--assistant .sjccc-msg-time {
 
 .sjccc-msg-content {
   color: inherit;
+}
+
+.sjccc-msg-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  margin-top: 7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #92400e;
+}
+
+body.dark-mode .sjccc-msg-source,
+html.dark-mode .sjccc-msg-source {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
 }
 
 /* Typography within Assistant Bubble */

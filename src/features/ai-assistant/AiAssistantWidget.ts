@@ -34,6 +34,18 @@ export class AiAssistantWidget {
     private sendBtnEl: HTMLButtonElement | null = null;
     private closeBtnEl: HTMLButtonElement | null = null;
     private resetBtnEl: HTMLButtonElement | null = null;
+    private statusDotEl: HTMLElement | null = null;
+    private statusBadgeEl: HTMLElement | null = null;
+
+    // Bound global listeners for clean teardown
+    private readonly onKeyDown = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape' && this.isOpen) {
+            this.close();
+        }
+    };
+    private readonly onConnectivityChange = (): void => {
+        this.updateConnectionStatus();
+    };
 
     private readonly starterPrompts: string[] = [
         'How do I apply for admission?',
@@ -92,7 +104,7 @@ export class AiAssistantWidget {
             aiFab.type = 'button';
             aiFab.className = 'unified-dock-btn unified-dock-btn--ai';
             aiFab.setAttribute('aria-label', 'Open SJCCC AI Guidance Assistant');
-            aiFab.setAttribute('title', 'Ask AI Assistant (Gemini 2.5 Flash)');
+            aiFab.setAttribute('title', 'Ask SJCCC Guidance Assistant');
             aiFab.setAttribute('aria-haspopup', 'dialog');
             aiFab.setAttribute('aria-expanded', 'false');
             aiFab.innerHTML = `<i class="bi bi-stars" aria-hidden="true"></i><span class="dock-btn-label">Ask AI</span>`;
@@ -181,7 +193,7 @@ export class AiAssistantWidget {
                             <span class="sjccc-ai-header__title-text">SJCCC Guidance Assistant</span>
                         </h2>
                         <span class="sjccc-ai-header__subtitle">
-                            <span class="sjccc-ai-header__badge">gemini-3.8</span>
+                            <span id="sjcccAiStatusBadge" class="sjccc-ai-header__badge">Online · AI</span>
                             <span class="sjccc-ai-header__subtitle-text">Official Q&amp;A</span>
                         </span>
                     </div>
@@ -265,6 +277,9 @@ export class AiAssistantWidget {
         this.sendBtnEl = modal.querySelector('#sjcccAiSendBtn');
         this.closeBtnEl = modal.querySelector('#sjcccAiCloseBtn');
         this.resetBtnEl = modal.querySelector('#sjcccAiResetBtn');
+        this.statusDotEl = modal.querySelector('.sjccc-ai-avatar__status');
+        this.statusBadgeEl = modal.querySelector('#sjcccAiStatusBadge');
+        this.updateConnectionStatus();
 
         // Populate Starter Chips
         const chipsContainer = modal.querySelector('#sjcccAiChips');
@@ -323,11 +338,13 @@ export class AiAssistantWidget {
         this.resetBtnEl?.addEventListener('click', () => this.resetConversation());
 
         // Keyboard navigation
-        document.addEventListener('keydown', (e: KeyboardEvent) => {
-            if (e.key === 'Escape' && this.isOpen) {
-                this.close();
-            }
-        });
+        document.addEventListener('keydown', this.onKeyDown);
+
+        // Live online/offline connectivity status
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            window.addEventListener('online', this.onConnectivityChange);
+            window.addEventListener('offline', this.onConnectivityChange);
+        }
 
         // Auto-expand input and enable/disable send button
         this.inputEl?.addEventListener('input', () => {
@@ -388,6 +405,8 @@ export class AiAssistantWidget {
 
         this.isOpen = true;
         this.windowEl.removeAttribute('hidden');
+        this.overlayEl?.setAttribute('aria-hidden', 'false');
+        this.updateConnectionStatus();
 
         // Animation frame class addition
         requestAnimationFrame(() => {
@@ -432,6 +451,7 @@ export class AiAssistantWidget {
 
         this.isOpen = false;
         this.overlayEl?.classList.remove('is-open');
+        this.overlayEl?.setAttribute('aria-hidden', 'true');
         this.windowEl?.classList.remove('is-open');
         this.fabEl?.setAttribute('aria-expanded', 'false');
 
@@ -504,7 +524,7 @@ export class AiAssistantWidget {
 
             // 5. Render Assistant Response & persist to history store
             const modelTimestamp = Date.now();
-            this.appendMessage('model', response.text, modelTimestamp);
+            this.appendMessage('model', response.text, modelTimestamp, response.source);
             this.history.push({ role: 'model', text: response.text, timestamp: modelTimestamp });
             this.chatHistoryStore.addMessage('model', response.text, modelTimestamp);
 
@@ -517,7 +537,7 @@ export class AiAssistantWidget {
                 pageContext
             );
             const fallbackTimestamp = Date.now();
-            this.appendMessage('model', fallback.text, fallbackTimestamp);
+            this.appendMessage('model', fallback.text, fallbackTimestamp, 'offline');
             this.history.push({ role: 'model', text: fallback.text, timestamp: fallbackTimestamp });
             this.chatHistoryStore.addMessage('model', fallback.text, fallbackTimestamp);
         } finally {
@@ -553,21 +573,52 @@ export class AiAssistantWidget {
         return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${timeStr}`;
     }
 
+    private updateConnectionStatus(): void {
+        const online = geminiService.isOnline();
+        if (this.statusBadgeEl) {
+            this.statusBadgeEl.innerHTML = online ? 'Online · AI' : 'Offline · Guide';
+            if (online) {
+                this.statusBadgeEl.classList.remove('sjccc-ai-header__badge--offline');
+            } else {
+                this.statusBadgeEl.classList.add('sjccc-ai-header__badge--offline');
+            }
+        }
+        if (this.statusDotEl) {
+            if (online) {
+                this.statusDotEl.classList.remove('sjccc-ai-avatar__status--offline');
+            } else {
+                this.statusDotEl.classList.add('sjccc-ai-avatar__status--offline');
+            }
+            this.statusDotEl.setAttribute(
+                'title',
+                online ? 'Online — Live AI with offline fallback' : 'Offline — Using verified local SJCCC guide'
+            );
+        }
+    }
+
     /**
      * Appends a message bubble to the conversation area
      */
-    private appendMessage(role: 'user' | 'model', contentText: string, timestamp?: number): void {
+    private appendMessage(
+        role: 'user' | 'model',
+        contentText: string,
+        timestamp?: number,
+        source?: 'gemini' | 'offline'
+    ): void {
         if (!this.messageContainerEl) return;
 
         const row = document.createElement('div');
         row.className = `sjccc-msg-row sjccc-msg-row--${role === 'user' ? 'user' : 'assistant'}`;
 
         const isUser = role === 'user';
-        const formattedHtml = isUser 
+        const formattedHtml = isUser
             ? this.escapeHtml(contentText).replace(/\n/g, '<br>')
             : this.renderMarkdown(contentText);
 
         const timeStr = this.formatMessageTime(timestamp);
+        const sourceTag = !isUser && source === 'offline'
+            ? `<span class="sjccc-msg-source"><i class="bi bi-wifi-off" aria-hidden="true"></i> Verified Offline Guide</span>`
+            : '';
 
         if (isUser) {
             row.innerHTML = `
@@ -593,6 +644,7 @@ export class AiAssistantWidget {
                         <span class="sjccc-msg-time">${timeStr}</span>
                     </div>
                     <div class="sjccc-msg-content">${formattedHtml}</div>
+                    ${sourceTag}
                 </div>
             `;
         }
@@ -679,101 +731,85 @@ export class AiAssistantWidget {
     }
 
     /**
-     * Lightweight markdown parser for bold, italics, headers, lists, code, and links
+     * Lightweight markdown parser for bold, italics, headers, lists, code, and links.
+     * Parses block structure (headings/lists) before inline markers so `* item *note*`
+     * never corrupts bullet lists into broken emphasis tags.
      */
     private renderMarkdown(raw: string): string {
         if (!raw) return '';
 
-        // Safe token preservation
-        const escaped = this.escapeHtml(raw);
+        const formatInline = (text: string): string => {
+            let out = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            out = out.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+            out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
+            out = out.replace(
+                /\[([^\]]+)\]\((https?:\/\/[^\s)]+|mailto:[^\s)]+)\)/g,
+                '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+            );
+            return out;
+        };
 
-        // 1. Process Bold (**text** or __text__)
-        let html = escaped.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-
-        // 2. Process Italics (*text* or _text_)
-        html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
-
-        // 3. Process Inline Code (`code`)
-        html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-
-        // 4. Process Markdown Links [text](url)
-        html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-
-        // 5. Split into lines to parse lists and headings
-        const lines = html.split('\n');
+        const lines = this.escapeHtml(raw).replace(/\r\n/g, '\n').split('\n');
         const outputLines: string[] = [];
         let inList = false;
         let listType: 'ul' | 'ol' = 'ul';
+
+        const closeList = (): void => {
+            if (inList) {
+                outputLines.push(`</${listType}>`);
+                inList = false;
+            }
+        };
 
         for (let i = 0; i < lines.length; i++) {
             const line = lines[i].trim();
 
             if (!line) {
-                if (inList) {
-                    outputLines.push(`</${listType}>`);
-                    inList = false;
-                }
+                closeList();
                 outputLines.push('');
                 continue;
             }
 
-            // Headings (### or ## or #)
-            if (line.startsWith('### ')) {
-                if (inList) { outputLines.push(`</${listType}>`); inList = false; }
-                outputLines.push(`<h4>${line.slice(4)}</h4>`);
-                continue;
-            } else if (line.startsWith('## ')) {
-                if (inList) { outputLines.push(`</${listType}>`); inList = false; }
-                outputLines.push(`<h4>${line.slice(3)}</h4>`);
+            // Headings (#, ##, ###, ####)
+            const headingMatch = line.match(/^#{1,4}\s+(.*)$/);
+            if (headingMatch) {
+                closeList();
+                outputLines.push(`<h4>${formatInline(headingMatch[1])}</h4>`);
                 continue;
             }
 
-            // Bullet points (- or • or *)
-            if (line.startsWith('- ') || line.startsWith('• ') || line.startsWith('* ')) {
-                const itemContent = line.replace(/^[-•*]\s+/, '');
-                if (!inList) {
+            // Bullet points (-, •, or * followed by space(s))
+            const bulletMatch = line.match(/^[-•*]\s+(.*)$/);
+            if (bulletMatch) {
+                if (!inList || listType !== 'ul') {
+                    closeList();
                     inList = true;
                     listType = 'ul';
                     outputLines.push('<ul>');
-                } else if (listType !== 'ul') {
-                    outputLines.push(`</${listType}>`);
-                    listType = 'ul';
-                    outputLines.push('<ul>');
                 }
-                outputLines.push(`<li>${itemContent}</li>`);
+                outputLines.push(`<li>${formatInline(bulletMatch[1])}</li>`);
                 continue;
             }
 
             // Numbered items (1. item)
-            const numMatch = line.match(/^(\d+)\.\s+(.*)/);
+            const numMatch = line.match(/^(\d+)\.\s+(.*)$/);
             if (numMatch) {
-                const itemContent = numMatch[2];
-                if (!inList) {
+                if (!inList || listType !== 'ol') {
+                    closeList();
                     inList = true;
                     listType = 'ol';
                     outputLines.push('<ol>');
-                } else if (listType !== 'ol') {
-                    outputLines.push(`</${listType}>`);
-                    listType = 'ol';
-                    outputLines.push('<ol>');
                 }
-                outputLines.push(`<li>${itemContent}</li>`);
+                outputLines.push(`<li>${formatInline(numMatch[2])}</li>`);
                 continue;
             }
 
             // Regular paragraph
-            if (inList) {
-                outputLines.push(`</${listType}>`);
-                inList = false;
-            }
-
-            outputLines.push(`<p>${line}</p>`);
+            closeList();
+            outputLines.push(`<p>${formatInline(line)}</p>`);
         }
 
-        if (inList) {
-            outputLines.push(`</${listType}>`);
-        }
-
+        closeList();
         return outputLines.join('\n');
     }
 
@@ -782,11 +818,18 @@ export class AiAssistantWidget {
      */
     public destroy(): void {
         this.close();
+        document.removeEventListener('keydown', this.onKeyDown);
+        if (typeof window !== 'undefined' && typeof window.removeEventListener === 'function') {
+            window.removeEventListener('online', this.onConnectivityChange);
+            window.removeEventListener('offline', this.onConnectivityChange);
+        }
         this.fabEl?.remove();
         this.overlayEl?.remove();
         this.windowEl?.remove();
         this.fabEl = null;
         this.overlayEl = null;
         this.windowEl = null;
+        this.statusDotEl = null;
+        this.statusBadgeEl = null;
     }
 }

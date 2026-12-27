@@ -237,7 +237,73 @@ html.christmas-season .christmas-greeting-card__body {
 }
 
 html.christmas-season .christmas-greeting-card--prospectus {
-  margin: 0 auto 20px;
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+  margin: 18px 0 0;
+  padding: 12px 18px;
+}
+
+html.christmas-season.prospectus-page .christmas-greeting-card--prospectus {
+  box-shadow: 0 10px 26px rgba(8, 22, 41, 0.22), inset 0 1px 0 rgba(255, 250, 240, 0.22);
+}
+
+html.christmas-season.prospectus-page #mainHeader {
+  background-image:
+    linear-gradient(to right, rgba(200, 30, 48, 0.22), rgba(13, 74, 52, 0.24), rgba(200, 30, 48, 0.22));
+}
+
+html.christmas-season.prospectus-page footer.foot {
+  border-top: none;
+}
+
+html.christmas-season.prospectus-page .christmas-footer-blessing {
+  grid-column: 1 / -1;
+  width: 100%;
+  max-width: none;
+  margin: 18px 0 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #0d4a34 0%, #7d1724 50%, #0d4a34 100%);
+  border: 1px solid rgba(255, 216, 77, 0.58);
+  color: #fffaf0;
+  box-shadow: 0 8px 22px rgba(8, 22, 41, 0.16);
+}
+
+html.christmas-season.prospectus-page .christmas-footer-blessing .christmas-footer-blessing__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  html.christmas-season.prospectus-page .christmas-greeting-card--prospectus {
+    margin: 14px 0 0;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+
+  html.christmas-season.prospectus-page .christmas-footer-blessing {
+    flex-wrap: nowrap;
+    margin: 14px 0 0;
+    padding: 12px 12px;
+    gap: 8px;
+    font-size: 0.78rem;
+  }
+
+  html.christmas-season.prospectus-page .christmas-footer-blessing .christmas-gift-svg,
+  html.christmas-season.prospectus-page .christmas-footer-blessing .christmas-star-svg {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 700px) {
+  html.christmas-season.prospectus-page .christmas-greeting-card--prospectus {
+    display: flex;
+    width: 100%;
+    max-width: 100%;
+    margin: 12px 0 0;
+    padding: 8px 10px;
+  }
 }
 
 html.christmas-season .christmas-greeting-card__top {
