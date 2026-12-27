@@ -62,6 +62,7 @@
 /* Motion */
 @import './motion/keyframes.css';
 @import './motion/scroll-reveal.css';
+@import './motion/view-transitions.css';
 
 /* Responsive */
 @import './layout/responsive-legacy.css';

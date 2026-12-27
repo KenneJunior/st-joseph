@@ -13,6 +13,12 @@ import { ThemeManager } from '../../core/theme/ThemeManager.ts';
 import { OfflineIndicator } from '../../features/offline/OfflineIndicator.ts';
 import { LiquidGlassAdapter } from '../../ui/effects/LiquidGlassAdapter.ts';
 import { downloadProspectusPdf } from '../../features/prospectus/prospectusPdfExport.ts';
+import {
+    copyTextToClipboard,
+    formatFeeSummaryText,
+    formatOpsecPaymentText,
+} from '../../features/prospectus/prospectusUtilities.ts';
+import { AiAssistantWidget } from '../../features/ai-assistant/AiAssistantWidget.ts';
 import { GlobalSearchModal } from '../../features/search/GlobalSearchModal.ts';
 import { ChristmasTheme } from '../../features/seasonal/ChristmasTheme.ts';
 import { initFirebaseWebMessaging } from '../../services/firebaseMessaging.ts';
@@ -80,6 +86,7 @@ export class InitLogger {
 
 export class ProspectusApp {
     private readonly reducedMotion: boolean;
+    private currentEstimatedTotal: number = TUITION_FEES.baselineTotal;
     private cleanups: Array<() => void> = [];
 
     constructor() {
@@ -118,8 +125,9 @@ export class ProspectusApp {
         // 4. Mobile drawer menu
         this.initMobileDrawer();
 
-        // 5. Interactive Fee Schedule & Cycle Estimator
+        // 5. Interactive Fee Schedule, Cycle Estimator & Copy Utilities
         this.initFeeCalculator();
+        this.initFeeCopyUtilities();
 
         // 6. Native PDF / Print Export Handler
         new PdfExporter(PROSPECTUS_SELECTORS.downloadPdfBtn);
@@ -139,6 +147,18 @@ export class ProspectusApp {
         // 8. Global Fuzzy Keyword Search Modal & In-Page Highlighter
         const searchModal = new GlobalSearchModal({ scope: 'prospectus' });
         this.cleanups.push(() => searchModal.destroy());
+
+        // 8b. Interactive AI Guidance Assistant (Online Gemini + Verified Offline Guide)
+        const aiAssistant = new AiAssistantWidget({
+            starterPrompts: [
+                'Explain the 2026/2027 fees and OPSEC payment steps',
+                'What should a boarder bring on reopening day?',
+                'What are the school uniform and rule requirements?',
+                'What are the entry requirements for Form 1 and Lower Sixth?',
+            ],
+        });
+        aiAssistant.init();
+        this.cleanups.push(() => aiAssistant.destroy());
 
         // 9. Offline connectivity status indicator & LiquidGlass popups
         new OfflineIndicator();
@@ -355,13 +375,31 @@ export class ProspectusApp {
     private initScrollSpy(): void {
         if (typeof IntersectionObserver === 'undefined') return;
 
-        const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('#navMenu a[href^="#"]'));
+        const links = Array.from(
+            document.querySelectorAll<HTMLAnchorElement>('#navMenu a[href^="#"], #prospectusJumpNav a[href^="#"]')
+        );
         if (!links.length) return;
+
+        const jumpTrack = document.querySelector<HTMLElement>('#prospectusJumpNav .prospectus-jump-nav__track');
 
         const targets = Array.from(document.querySelectorAll<HTMLElement>('[id]')).filter((el) =>
             links.some((link) => link.getAttribute('href') === `#${el.id}`)
         );
         if (!targets.length) return;
+
+        const centerJumpLink = (link: HTMLAnchorElement) => {
+            if (!jumpTrack || !jumpTrack.contains(link) || jumpTrack.scrollWidth <= jumpTrack.clientWidth) return;
+            const targetLeft = link.offsetLeft - (jumpTrack.clientWidth - link.offsetWidth) / 2;
+            const clampedLeft = Math.max(0, Math.min(jumpTrack.scrollWidth - jumpTrack.clientWidth, targetLeft));
+            if (typeof jumpTrack.scrollTo === 'function') {
+                jumpTrack.scrollTo({
+                    left: clampedLeft,
+                    behavior: this.reducedMotion ? 'auto' : 'smooth',
+                });
+            } else {
+                jumpTrack.scrollLeft = clampedLeft;
+            }
+        };
 
         const observer = new IntersectionObserver(
             (entries) => {
@@ -373,13 +411,14 @@ export class ProspectusApp {
                         link.classList.toggle('active', isMatch);
                         if (isMatch) {
                             link.setAttribute('aria-current', 'location');
+                            centerJumpLink(link);
                         } else {
                             link.removeAttribute('aria-current');
                         }
                     });
                 });
             },
-            { rootMargin: '-40% 0px -55% 0px' }
+            { rootMargin: '-32% 0px -58% 0px' }
         );
 
         targets.forEach((el) => observer.observe(el));
@@ -390,8 +429,30 @@ export class ProspectusApp {
         const header = document.getElementById('mainHeader');
         const progress = document.getElementById('progress');
         const hero = document.querySelector<HTMLElement>('.hero');
-        const navLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('#navMenu a[href^="#"]'));
+        const navLinks = Array.from(
+            document.querySelectorAll<HTMLAnchorElement>('#navMenu a[href^="#"], #prospectusJumpNav a[href^="#"]')
+        );
         let rafPending = false;
+
+        const syncHeaderOffset = () => {
+            if (!header) return;
+            const h = Math.round(header.getBoundingClientRect().height);
+            if (h > 0) {
+                document.documentElement.style.setProperty('--prospectus-header-h', `${h}px`);
+            }
+        };
+
+        if (header) {
+            syncHeaderOffset();
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(syncHeaderOffset);
+                ro.observe(header);
+                this.cleanups.push(() => ro.disconnect());
+            } else {
+                window.addEventListener('resize', syncHeaderOffset, { passive: true });
+                this.cleanups.push(() => window.removeEventListener('resize', syncHeaderOffset));
+            }
+        }
 
         const updateOnScroll = () => {
             rafPending = false;
@@ -404,7 +465,12 @@ export class ProspectusApp {
             }
 
             if (header) {
-                header.classList.toggle('scrolled', y > 24);
+                const wasScrolled = header.classList.contains('scrolled');
+                const isScrolled = y > 24;
+                header.classList.toggle('scrolled', isScrolled);
+                if (wasScrolled !== isScrolled) {
+                    syncHeaderOffset();
+                }
             }
 
             if (y < 400) {
@@ -576,6 +642,7 @@ export class ProspectusApp {
             if (srEl) {
                 srEl.textContent = `Estimated total: ${formatAmount(sum)} FCFA`;
             }
+            this.currentEstimatedTotal = sum;
 
             if (typeof cancelAnimationFrame !== 'undefined' && estRafId) {
                 cancelAnimationFrame(estRafId);
@@ -615,8 +682,9 @@ export class ProspectusApp {
         };
 
         paintCycle();
+        this.currentEstimatedTotal = totals[cycle] || TUITION_FEES.baselineTotal;
         if (estEl) {
-            estEl.textContent = formatAmount(totals[cycle] || 0);
+            estEl.textContent = formatAmount(this.currentEstimatedTotal);
         }
 
         segInputs.forEach((input) => {
@@ -637,6 +705,81 @@ export class ProspectusApp {
         if (optInputs.some((input) => input.checked)) {
             updateEstimate();
         }
+    }
+
+    private initFeeCopyUtilities(): void {
+        const opsecBtn = document.getElementById('copyOpsecBtn');
+        const summaryBtn = document.getElementById('copyFeeSummaryBtn');
+        const statusEl = document.getElementById('feeCopyStatus');
+        if (!opsecBtn && !summaryBtn) return;
+
+        let clearTimer: number | null = null;
+        const setStatus = (message: string, isError = false) => {
+            if (!statusEl) return;
+            statusEl.textContent = message;
+            statusEl.classList.toggle('is-error', isError);
+            if (clearTimer !== null) {
+                window.clearTimeout(clearTimer);
+            }
+            clearTimer = window.setTimeout(() => {
+                statusEl.textContent = '';
+                statusEl.classList.remove('is-error');
+                clearTimer = null;
+            }, 3500);
+        };
+
+        if (opsecBtn) {
+            const onCopyOpsec = async () => {
+                const text = formatOpsecPaymentText(TUITION_FEES.banking);
+                const ok = await copyTextToClipboard(text);
+                setStatus(
+                    ok
+                        ? `OPSEC banking details copied (Account ${TUITION_FEES.banking.accountNumber}).`
+                        : 'Could not copy automatically. Please note OPSEC Account 100117.',
+                    !ok
+                );
+            };
+            opsecBtn.addEventListener('click', onCopyOpsec);
+            this.cleanups.push(() => opsecBtn.removeEventListener('click', onCopyOpsec));
+        }
+
+        if (summaryBtn) {
+            const onCopySummary = async () => {
+                const cycleLabel = document.getElementById('estCy')?.textContent?.trim() || '1st Cycle';
+                const totalFormatted = this.currentEstimatedTotal.toLocaleString('en-US');
+                const selectedAddons = Array.from(document.querySelectorAll<HTMLInputElement>('.opt input:checked'))
+                    .map((input) => {
+                        const labelText = input.closest('.opt')?.textContent?.replace(/\s+/g, ' ').trim() || '';
+                        return labelText;
+                    })
+                    .filter(Boolean);
+
+                const text = formatFeeSummaryText({
+                    cycleLabel,
+                    totalFormatted,
+                    selectedAddons,
+                    banking: TUITION_FEES.banking,
+                    session: TUITION_FEES.session,
+                    currency: TUITION_FEES.currency,
+                });
+                const ok = await copyTextToClipboard(text);
+                setStatus(
+                    ok
+                        ? `Fee summary copied (${totalFormatted} ${TUITION_FEES.currency}).`
+                        : 'Could not copy automatically. Please select the fee summary manually.',
+                    !ok
+                );
+            };
+            summaryBtn.addEventListener('click', onCopySummary);
+            this.cleanups.push(() => summaryBtn.removeEventListener('click', onCopySummary));
+        }
+
+        this.cleanups.push(() => {
+            if (clearTimer !== null) {
+                window.clearTimeout(clearTimer);
+                clearTimer = null;
+            }
+        });
     }
 
     public destroy(): void {

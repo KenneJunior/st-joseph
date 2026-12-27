@@ -68,7 +68,18 @@
     #offlineIndicator,
     #offline-banner,
     #globalSearchModal,
-    .global-search-overlay {
+    .global-search-overlay,
+    #sjcccAiFab,
+    #sjcccAiOverlay,
+    #sjcccAiDrawer,
+    .sjccc-ai-fab,
+    .sjccc-ai-overlay,
+    .sjccc-ai-window,
+    #unifiedAssistanceDock,
+    .prospectus-ai-btn,
+    .prospectus-jump-nav,
+    .fee-tools,
+    #feeCopyStatus {
         display: none !important;
     }
 

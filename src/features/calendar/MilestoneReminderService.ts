@@ -605,7 +605,7 @@ export class MilestoneReminderService {
         this.showBrowserNotification(titleText, {
             body: bodyText,
             tag: `sjccc-milestone-${milestone.id}`,
-            icon: '/assets/favicon.ico',
+            icon: '/assets/icons/168X168.svg',
         });
     }
 
@@ -624,8 +624,8 @@ export class MilestoneReminderService {
         if (Notification.permission === 'granted') {
             try {
                 return new Notification(title, {
-                    icon: '/assets/favicon.ico',
-                    badge: '/assets/favicon.ico',
+                    icon: '/assets/icons/168X168.svg',
+                    badge: '/assets/icons/168X168.svg',
                     ...options,
                 });
             } catch (err) {

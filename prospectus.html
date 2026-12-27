@@ -105,6 +105,17 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="SJCCC Prospectus" />
 
+  <!-- Fonts (Non-render-blocking preload with fast system fallback) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="" />
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap"
+    onload="this.onload=null;this.rel='stylesheet'" />
+  <noscript>
+    <link rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Playfair+Display:wght@600;700&amp;display=swap" />
+  </noscript>
+
   <!-- Bootstrap Icons CDN (needed by shared SW & Offline indicator popups) -->
   <link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css"
     onload="this.onload=null;this.rel='stylesheet'" />
@@ -206,6 +217,21 @@
         </span>
       </div>
     </div>
+
+    <nav class="prospectus-jump-nav" id="prospectusJumpNav" aria-label="Jump to prospectus section">
+      <div class="prospectus-jump-nav__track">
+        <a href="#about-sjccc" class="prospectus-jump-nav__link">About</a>
+        <a href="#departments-entry" class="prospectus-jump-nav__link">Programs</a>
+        <a href="#books-stationery" class="prospectus-jump-nav__link">Books</a>
+        <a href="#uniform-apparel" class="prospectus-jump-nav__link">Uniform</a>
+        <a href="#boarding-toiletry" class="prospectus-jump-nav__link">Boarding</a>
+        <a href="#school-rules" class="prospectus-jump-nav__link">Rules</a>
+        <a href="#fees-structure" class="prospectus-jump-nav__link">Fees</a>
+        <a href="#health-finance" class="prospectus-jump-nav__link">Health</a>
+        <a href="#important-dates" class="prospectus-jump-nav__link">Dates</a>
+        <a href="#contact-notices" class="prospectus-jump-nav__link">Contact</a>
+      </div>
+    </nav>
 
     <main class="grid">
 
@@ -408,6 +434,21 @@
             <span class="sr" id="estSr" role="status"></span>
           </div>
           <div class="callout"><strong>Bank Payment:</strong> All fees must be deposited at <strong>OPUS SECURITATIS (OPSEC) Microfinance</strong>, Account No: <strong>100117</strong> (St. Joseph Cath. Col Mbengwi) at OPUS SECURITATIS (OPSEC), All Saints Business Center, Mile 2 Nkwen, North West Region, or any of its branches. No cash is accepted in the college.</div>
+          <div class="fee-tools" role="group" aria-label="Fee and payment quick actions">
+            <button id="copyOpsecBtn" type="button" class="fee-tool-btn">
+              <i class="bi bi-bank" aria-hidden="true"></i>
+              <span>Copy OPSEC Details</span>
+            </button>
+            <button id="copyFeeSummaryBtn" type="button" class="fee-tool-btn">
+              <i class="bi bi-clipboard-check" aria-hidden="true"></i>
+              <span>Copy Fee Summary</span>
+            </button>
+            <button type="button" class="fee-tool-btn fee-tool-btn--ai" data-open-ai-assistant data-ai-prompt="Explain the 2026/2027 fees, tuition breakdown, and OPSEC payment steps">
+              <i class="bi bi-stars" aria-hidden="true"></i>
+              <span>Ask AI about fees</span>
+            </button>
+          </div>
+          <p id="feeCopyStatus" class="fee-copy-status" role="status" aria-live="polite"></p>
           <p class="mut note"><strong>N.B:</strong> Form Five and Upper Sixth students must pay all fees on or before the start of the academic year to avoid class suspension.</p>
         </div>
       </section>
@@ -478,7 +519,11 @@
     <div class="strip reveal">&#10015; CATHOLIC EDUCATION: FAITH IN ACTION, CHARACTER AND EXCELLENCE &#10015;</div>
   </div>
 
-  <div class="download-action-container">
+  <div class="download-action-container" role="region" aria-label="Prospectus quick actions">
+    <button id="sjcccAiFab" type="button" class="prospectus-ai-btn" aria-label="Open SJCCC AI Guidance Assistant" title="Ask SJCCC Guidance Assistant">
+      <i class="bi bi-stars" aria-hidden="true"></i>
+      <span>Ask AI</span>
+    </button>
     <button id="downloadPdfBtn" type="button" class="floating-action-btn" aria-label="Download or Print Official Prospectus as PDF">
       <span class="lg">Download Prospectus (</span>PDF<span class="lg">)</span>
     </button>

@@ -366,15 +366,23 @@ export class AiAssistantWidget {
             this.submitCurrentInput();
         });
 
-        // Switch to Enquiry Form from AI Assistant
-        const switchToEnquiryBtn = this.windowEl?.querySelector('#sjcccAiSwitchToEnquiry');
-        switchToEnquiryBtn?.addEventListener('click', () => {
-            this.close();
-            const enquiryBtn = document.getElementById('enquiryFab') || document.querySelector('#enquire-btn');
-            if (enquiryBtn instanceof HTMLElement) {
-                enquiryBtn.click();
+        // Switch to Enquiry Form from AI Assistant (hide when page has no enquiry trigger)
+        const switchToEnquiryBtn = this.windowEl?.querySelector('#sjcccAiSwitchToEnquiry') as HTMLElement | null;
+        const pageEnquiryTrigger = document.getElementById('enquiryFab') || (typeof document.querySelector === 'function' ? document.querySelector('#enquire-btn') : null);
+        if (switchToEnquiryBtn) {
+            if (!pageEnquiryTrigger) {
+                switchToEnquiryBtn.style.display = 'none';
+                switchToEnquiryBtn.setAttribute('aria-hidden', 'true');
+            } else {
+                switchToEnquiryBtn.addEventListener('click', () => {
+                    this.close();
+                    const enquiryBtn = document.getElementById('enquiryFab') || document.querySelector('#enquire-btn');
+                    if (enquiryBtn instanceof HTMLElement) {
+                        enquiryBtn.click();
+                    }
+                });
             }
-        });
+        }
 
         // Switch to AI Assistant from Enquiry Modal
         const switchToAiBtn = document.getElementById('enquirySwitchToAiBtn');

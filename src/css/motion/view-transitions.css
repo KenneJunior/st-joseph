@@ -1,0 +1,87 @@
+/* ==========================================================================
+   SJCCC — NATIVE VIEW TRANSITIONS (CROSS-DOCUMENT & SAME-DOCUMENT)
+   Smooth, compositor-only transitions between Home & Prospectus and
+   interactive academic pathway accordions. Respects Reduced Motion & Lite Mode.
+   ========================================================================== */
+
+@view-transition {
+  navigation: auto;
+}
+
+/* Keep the shared sticky header visually anchored across page navigations */
+#mainHeader {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(root) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(root) {
+  animation: sjccc-vt-out 220ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+::view-transition-new(root) {
+  animation: sjccc-vt-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+::view-transition-group(site-header) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Academic pillar cards & level panels morph gracefully when toggled */
+::view-transition-group(pillar-general),
+::view-transition-group(pillar-technical),
+::view-transition-group(pillar-commercial) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes sjccc-vt-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.996);
+  }
+}
+
+@keyframes sjccc-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.996);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Respect Reduced Motion & Adaptive Lite Performance Mode */
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+html[data-performance-mode="lite"] #mainHeader,
+html.lite-mode #mainHeader,
+html.perf-mode-lite #mainHeader {
+  view-transition-name: none;
+}
+
+@media print {
+  #mainHeader {
+    view-transition-name: none;
+  }
+}

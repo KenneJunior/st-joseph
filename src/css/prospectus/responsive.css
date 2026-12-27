@@ -24,14 +24,28 @@
     }
 }
 
-/* 2. Compact Mobile Floating PDF Button Label (max-width: 600px) */
+/* 2. Compact Mobile Floating PDF & Ask AI Action Cluster (max-width: 600px) */
 @media (max-width: 600px) {
     .lg {
         display: none;
     }
 
+    .download-action-container {
+        right: 12px;
+        bottom: calc(12px + var(--sb));
+        gap: 6px;
+    }
+
+    .prospectus-ai-btn {
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 13px;
+    }
+
     .floating-action-btn {
-        padding: 0 22px;
+        min-height: 44px;
+        padding: 0 18px;
+        font-size: 13px;
     }
 }
 

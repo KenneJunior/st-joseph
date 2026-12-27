@@ -404,6 +404,7 @@ export function renderNewsStories(
 
     // Wire up interactive smooth card height expansion handlers
     initNewsCardInteractions(container);
+    bindCardGlassTracking(container);
 
     // Wire up progressive blurred-image placeholders and Intersection Observer lazy loading
     initAllBlurredImages(container);
@@ -445,3 +446,63 @@ export function renderNewsStories(
         options.onRendered(cards);
     }
 }
+
+/**
+ * Tracks cursor position across .event-card / .news-card items to position
+ * the subtle radial glass specular sheen (--card-mx / --card-my).
+ */
+export function bindCardGlassTracking(container: HTMLElement | null): void {
+    if (!container || typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (container.dataset.glassBound === 'true') return;
+
+    const supportsHoverPointer =
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    if (!supportsHoverPointer) return;
+
+    container.dataset.glassBound = 'true';
+
+    let rafPending = false;
+    let lastEvent: PointerEvent | null = null;
+
+    const canTrack = (): boolean => {
+        const root = document.documentElement;
+        if (
+            root.classList.contains('lite-mode') ||
+            root.classList.contains('perf-mode-lite') ||
+            root.dataset.performanceMode === 'lite' ||
+            root.classList.contains('glassmorphism-lite') ||
+            root.classList.contains('blur-throttled')
+        ) {
+            return false;
+        }
+        return !(
+            typeof window.matchMedia === 'function' &&
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+    };
+
+    container.addEventListener(
+        'pointermove',
+        (e: PointerEvent) => {
+            if (!canTrack()) return;
+            lastEvent = e;
+            if (rafPending) return;
+            rafPending = true;
+
+            requestAnimationFrame(() => {
+                rafPending = false;
+                if (!lastEvent) return;
+                const target = lastEvent.target as HTMLElement | null;
+                const card = target?.closest?.('.event-card:not(.is-expanded)') as HTMLElement | null;
+                if (!card) return;
+
+                const rect = card.getBoundingClientRect();
+                card.style.setProperty('--card-mx', `${Math.round(lastEvent.clientX - rect.left)}px`);
+                card.style.setProperty('--card-my', `${Math.round(lastEvent.clientY - rect.top)}px`);
+            });
+        },
+        { passive: true }
+    );
+}
+

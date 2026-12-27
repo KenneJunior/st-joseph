@@ -483,12 +483,53 @@
     color: var(--gold);
 }
 
-/* 5. Floating PDF Print / Export Action Button */
+/* 5. Floating PDF Print / Export & Ask AI Action Cluster */
 .download-action-container {
     position: fixed;
     right: 16px;
     bottom: calc(16px + var(--sb));
     z-index: var(--z-floating-btn, 45);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 24px);
+}
+
+.prospectus-ai-btn {
+    position: relative;
+    min-height: 48px;
+    padding: 0 18px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    border: 1px solid rgba(212, 175, 55, .65);
+    background: var(--navy-deep);
+    color: var(--sj-gold-200, #fef3c7);
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 14px;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 10px 24px rgba(8, 22, 41, .32);
+    transition: translate .4s var(--ease), box-shadow .4s, border-color .3s;
+}
+
+.prospectus-ai-btn i {
+    color: var(--gold-light);
+    font-size: 15px;
+    line-height: 1;
+}
+
+.prospectus-ai-btn:hover {
+    translate: 0 -3px;
+    border-color: var(--gold-light);
+    box-shadow: 0 16px 32px rgba(8, 22, 41, .42);
+}
+
+.prospectus-ai-btn:active {
+    scale: .96;
 }
 
 .floating-action-btn {
@@ -501,6 +542,7 @@
     color: var(--navy-deep);
     font-weight: 800;
     font-size: 14px;
+    white-space: nowrap;
     cursor: pointer;
     box-shadow: 0 10px 24px rgba(8, 22, 41, .3);
     transition: translate .4s var(--ease), box-shadow .4s;

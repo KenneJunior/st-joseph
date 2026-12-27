@@ -7,6 +7,7 @@
 @import './components/offline-indicator.css';
 @import './features/sw-update.css';
 @import './features/global-search.css';
+@import './features/ai-assistant.css';
 @import './features/christmas-theme.css';
 @import './core/performance-mode.css';
 
@@ -27,7 +28,9 @@
 @import './prospectus/tables.css';
 @import './prospectus/footer.css';
 
-/* 5. Animations, Breakpoints & A4 Print Engine */
+/* 5. Animations, View Transitions, Breakpoints & A4 Print Engine */
 @import './prospectus/motion.css';
+@import './motion/view-transitions.css';
+@import './prospectus/jump-nav.css';
 @import './prospectus/responsive.css';
 @import './prospectus/print.css';

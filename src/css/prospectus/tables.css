@@ -309,3 +309,78 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
 }
+
+/* 4. One-Tap Copy & Ask AI Fee Utilities */
+.fee-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.fee-tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: translate .25s var(--ease), border-color .25s, background-color .25s, box-shadow .25s;
+}
+
+.fee-tool-btn i {
+    color: var(--gold);
+    font-size: 14px;
+}
+
+.fee-tool-btn:hover {
+    translate: 0 -1px;
+    border-color: var(--gold);
+    background: var(--gold-soft);
+    box-shadow: 0 6px 14px rgba(8, 22, 41, .08);
+}
+
+.fee-tool-btn:active {
+    scale: .98;
+}
+
+.fee-tool-btn--ai {
+    border-color: rgba(212, 175, 55, .55);
+    background: var(--navy-deep);
+    color: var(--sj-gold-200, #fef3c7);
+}
+
+.fee-tool-btn--ai i {
+    color: var(--gold-light);
+}
+
+.fee-tool-btn--ai:hover {
+    background: var(--navy);
+    border-color: var(--gold-light);
+    color: #ffffff;
+}
+
+.fee-copy-status {
+    min-height: 1.25em;
+    margin: 6px 0 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.fee-copy-status:empty {
+    display: none;
+}
+
+.fee-copy-status.is-error {
+    color: var(--danger);
+}

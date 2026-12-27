@@ -90,6 +90,8 @@ ${techCourses}
 - Academic Session: ${k.fees.session}
 - Baseline Total (General Grammar / Boarding): ${k.fees.grammarTotal.toLocaleString()} ${k.fees.currency}
 - Technical Section Total: ${k.fees.technicalTotal.toLocaleString()} ${k.fees.currency}
+- Itemized Official Fee Components (1st or 2nd Cycle tuition charged once per student, not combined):
+${k.fees.items.filter((item, idx, arr) => arr.findIndex((other) => other.faqLabel === item.faqLabel) === idx).map((item) => `  - ${item.faqLabel}: ${item.amount.toLocaleString()} ${k.fees.currency}`).join('\n')}
 - Official Banking Institution: ${k.fees.banking.institution}
 - Account Name: ${k.fees.banking.accountName}
 - Account Number: ${k.fees.banking.accountNumber}
@@ -179,12 +181,20 @@ export function buildProgramResponse(knowledge: SjcccKnowledge = SJCCC_KNOWLEDGE
 export function buildFeeResponse(knowledge: SjcccKnowledge = SJCCC_KNOWLEDGE): string {
     const fees = knowledge.fees;
     const bank = fees.banking;
+    const boardingItem = fees.items.find((item) => item.category === 'boarding' || item.id === 'boarding');
+    const tuitionItem = fees.items.find((item) => item.category === 'tuition' || item.id === 'tuition-1st-cycle');
+    const boardingLine = boardingItem
+        ? `• **Boarding & Catering:** ${boardingItem.amount.toLocaleString()} ${fees.currency}\n`
+        : '';
+    const tuitionLine = tuitionItem
+        ? `• **Tuition Component:** ${tuitionItem.amount.toLocaleString()} ${fees.currency} (1st or 2nd Cycle)\n`
+        : '';
 
     return `**Tuition & Fees Breakdown (${fees.session} Session)**\n\n` +
         `• **General Grammar Baseline Total:** **${fees.grammarTotal.toLocaleString()} ${fees.currency}**\n` +
         `• **Technical Section Total:** **${fees.technicalTotal.toLocaleString()} ${fees.currency}** (includes practical workshop materials)\n` +
-        `• **Boarding & Catering:** 112,000 ${fees.currency}\n` +
-        `• **Tuition Component:** 40,000 ${fees.currency} (1st or 2nd Cycle)\n\n` +
+        `${boardingLine}` +
+        `${tuitionLine}\n` +
         `**Official Banking Payment Details:**\n` +
         `• **Bank:** ${bank.institution}\n` +
         `• **Account Name:** ${bank.accountName}\n` +

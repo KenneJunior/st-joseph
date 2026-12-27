@@ -116,6 +116,9 @@
 
 /* Base Event / News Card Structure */
 .event-card {
+  --card-mx: 50%;
+  --card-my: 0%;
+  isolation: isolate;
   background: var(--surface-card, #ffffff);
   border-radius: var(--radius-lg, 16px);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
@@ -123,16 +126,56 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--border-light, rgba(0, 0, 0, 0.08));
-  transition: transform var(--duration-fast, 200ms) var(--ease-standard, ease),
-              box-shadow var(--duration-fast, 200ms) var(--ease-standard, ease),
-              border-color var(--duration-fast, 200ms) var(--ease-standard, ease);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              background-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s;
   position: relative;
 }
 
-.event-card:hover {
+/* Subtle cursor-reactive glass specular sheen overlay matching academic pillar cards */
+.event-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--card-mx) var(--card-my),
+    rgba(255, 255, 255, 0.28) 0%,
+    rgba(201, 162, 41, 0.08) 34%,
+    transparent 68%
+  );
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.event-card:not(.is-expanded):hover,
+.event-card:not(.is-expanded):focus-within,
+.event-card.stagger-card.revealed:not(.is-expanded):hover,
+.event-card.stagger-card.revealed:not(.is-expanded):focus-within {
   transform: translateY(-4px);
-  border-color: rgba(201, 162, 41, 0.45);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12), 0 0 16px rgba(201, 162, 41, 0.15);
+  border-color: rgba(201, 162, 41, 0.48);
+  box-shadow: 0 16px 36px -10px rgba(7, 24, 46, 0.16),
+              0 0 0 1px rgba(255, 255, 255, 0.55) inset,
+              0 1px 0 0 rgba(255, 255, 255, 0.8) inset;
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              background-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s;
+}
+
+.event-card:not(.is-expanded):hover::after,
+.event-card:not(.is-expanded):focus-within::after {
+  opacity: 1;
+}
+
+/* Native frosted glass tint only on devices supporting blur (skipped in Lite/throttled modes) */
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .event-card:not(.is-expanded):hover,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .event-card:not(.is-expanded):focus-within {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
 }
 
 /* Editorial News Card Enhancements */
@@ -746,11 +789,36 @@ body.dark-mode .bg-image-news .event-card {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 }
 
-html.dark-mode .event-card:hover,
-body.dark-mode .event-card:hover,
-body.dark-mode .bg-image-news .event-card:hover {
-  border-color: rgba(243, 215, 121, 0.6);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6), 0 0 20px rgba(201, 162, 41, 0.25);
+html.dark-mode .event-card::after,
+body.dark-mode .event-card::after {
+  background: radial-gradient(
+    420px circle at var(--card-mx) var(--card-my),
+    rgba(243, 215, 121, 0.12) 0%,
+    rgba(255, 255, 255, 0.05) 36%,
+    transparent 70%
+  );
+}
+
+html.dark-mode .event-card:not(.is-expanded):hover,
+html.dark-mode .event-card:not(.is-expanded):focus-within,
+html.dark-mode .event-card.stagger-card.revealed:not(.is-expanded):hover,
+html.dark-mode .event-card.stagger-card.revealed:not(.is-expanded):focus-within,
+body.dark-mode .event-card:not(.is-expanded):hover,
+body.dark-mode .event-card:not(.is-expanded):focus-within,
+body.dark-mode .event-card.stagger-card.revealed:not(.is-expanded):hover,
+body.dark-mode .event-card.stagger-card.revealed:not(.is-expanded):focus-within,
+body.dark-mode .bg-image-news .event-card:not(.is-expanded):hover {
+  border-color: rgba(212, 168, 90, 0.55);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.52),
+              0 0 0 1px rgba(243, 215, 121, 0.16) inset,
+              0 1px 0 0 rgba(243, 215, 121, 0.28) inset;
+}
+
+html.dark-mode:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .event-card:not(.is-expanded):hover,
+html.dark-mode:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .event-card:not(.is-expanded):focus-within,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) body.dark-mode .event-card:not(.is-expanded):hover,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) body.dark-mode .event-card:not(.is-expanded):focus-within {
+  background: rgba(16, 33, 56, 0.82);
 }
 
 html.dark-mode .news-card--featured,
@@ -855,9 +923,24 @@ body.dark-mode .news-card__cta:hover {
   color: #ffffff;
 }
 
+/* Reduced Transparency Override */
+@media (prefers-reduced-transparency: reduce) {
+  .event-card::after {
+    display: none !important;
+  }
+
+  .event-card:not(.is-expanded):hover,
+  .event-card:not(.is-expanded):focus-within {
+    background: var(--surface-card, #ffffff) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
 /* Reduced Motion Override */
 @media (prefers-reduced-motion: reduce) {
   .event-card,
+  .event-card::after,
   .news-card,
   .news-card__img,
   .news-card__cta,
@@ -867,6 +950,10 @@ body.dark-mode .news-card__cta:hover {
   .news-card__expand-btn .expand-btn-icon {
     transition: none !important;
     transform: none !important;
+  }
+
+  .event-card::after {
+    opacity: 0 !important;
   }
 }
 

@@ -36,6 +36,10 @@
 }
 
 .pillar {
+  position: relative;
+  isolation: isolate;
+  --pillar-mx: 50%;
+  --pillar-my: 0%;
   background: var(--surface-card);
   border-radius: var(--radius-lg);
   box-shadow: var(--card-shadow);
@@ -43,10 +47,38 @@
   border: 1px solid var(--border-light);
   display: flex;
   flex-direction: column;
-  transition: transform var(--duration-fast, 200ms) var(--ease-standard),
-              box-shadow var(--duration-fast, 200ms) var(--ease-standard),
-              border-color var(--duration-fast, 200ms) var(--ease-standard);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 220ms cubic-bezier(0.16, 1, 0.3, 1);
   z-index: 1;
+}
+
+/* Subtle cursor-reactive glass specular sheen overlay */
+.pillar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--pillar-mx) var(--pillar-my),
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(201, 162, 41, 0.09) 34%,
+    transparent 68%
+  );
+  transition: opacity 240ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html.dark-mode .pillar::after,
+body.dark-mode .pillar::after {
+  background: radial-gradient(
+    420px circle at var(--pillar-mx) var(--pillar-my),
+    rgba(243, 215, 121, 0.14) 0%,
+    rgba(255, 255, 255, 0.05) 36%,
+    transparent 70%
+  );
 }
 
 @media (max-width: 768px) {
@@ -55,15 +87,81 @@
   }
 }
 
-.pillar:hover {
-  border-color: var(--color-border-brand, rgba(201, 162, 41, 0.4));
-  box-shadow: 0 12px 32px -4px rgba(7, 24, 46, 0.12), 0 0 16px rgba(201, 162, 41, 0.15);
-  transform: translateY(-2px);
+.pillar:hover,
+.pillar:focus-within,
+.pillar.stagger-card.revealed:hover,
+.pillar.stagger-card.revealed:focus-within {
+  border-color: rgba(201, 162, 41, 0.48);
+  box-shadow: 0 16px 36px -10px rgba(7, 24, 46, 0.16),
+              0 0 0 1px rgba(255, 255, 255, 0.55) inset,
+              0 1px 0 0 rgba(255, 255, 255, 0.8) inset;
+  transform: translateY(-4px);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              border-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s,
+              background-color 220ms cubic-bezier(0.16, 1, 0.3, 1) 0s;
 }
 
-body.dark-mode .pillar:hover {
-  border-color: rgba(212, 168, 90, 0.5);
-  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.45), 0 0 20px rgba(201, 162, 41, 0.25);
+.pillar:hover::after,
+.pillar:focus-within::after {
+  opacity: 1;
+}
+
+html.dark-mode .pillar:hover,
+html.dark-mode .pillar:focus-within,
+html.dark-mode .pillar.stagger-card.revealed:hover,
+html.dark-mode .pillar.stagger-card.revealed:focus-within,
+body.dark-mode .pillar:hover,
+body.dark-mode .pillar:focus-within,
+body.dark-mode .pillar.stagger-card.revealed:hover,
+body.dark-mode .pillar.stagger-card.revealed:focus-within {
+  border-color: rgba(212, 168, 90, 0.55);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.52),
+              0 0 0 1px rgba(243, 215, 121, 0.16) inset,
+              0 1px 0 0 rgba(243, 215, 121, 0.28) inset;
+}
+
+/* Native frosted glass tint only on devices supporting blur (skipped in Lite/throttled modes) */
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .pillar:hover,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .pillar:focus-within {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(12px) saturate(135%);
+  -webkit-backdrop-filter: blur(12px) saturate(135%);
+}
+
+html.dark-mode:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .pillar:hover,
+html.dark-mode:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) .pillar:focus-within,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) body.dark-mode .pillar:hover,
+html:not(.lite-mode):not(.perf-mode-lite):not([data-performance-mode="lite"]):not(.glassmorphism-lite):not(.blur-throttled) body.dark-mode .pillar:focus-within {
+  background: rgba(16, 33, 56, 0.82);
+}
+
+.pillar__header {
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Subtle diagonal glass glint across header banner on hover */
+.pillar__header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 24%,
+    rgba(255, 255, 255, 0.16) 46%,
+    rgba(243, 215, 121, 0.12) 52%,
+    transparent 74%
+  );
+  transform: translateX(-115%);
+  transition: transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pillar:hover .pillar__header::after,
+.pillar:focus-within .pillar__header::after {
+  transform: translateX(115%);
 }
 
 .pillar-general .pillar__header {
@@ -104,33 +202,57 @@ body.dark-mode .pillar:hover {
 }
 
 .pillar__icon {
-  font-size: 2.2rem;
-  margin-bottom: 8px;
-  transition: transform 0.3s var(--ease-cinematic);
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 16px;
+  margin: 0 auto 10px;
+  font-size: 1.75rem;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              background-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (max-width: 1024px) {
   .pillar__icon {
-    font-size: 1.7rem;
-    margin-bottom: 4px;
+    width: 48px;
+    height: 48px;
+    border-radius: 13px;
+    font-size: 1.45rem;
+    margin-bottom: 6px;
   }
 }
 
 @media (max-width: 768px) {
   .pillar__icon {
-    font-size: 1.1rem;
-    margin-bottom: 2px;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 1rem;
+    margin-bottom: 4px;
   }
 }
 
 @media (max-width: 480px) {
   .pillar__icon {
-    font-size: 0.95rem;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-size: 0.9rem;
   }
 }
 
 .pillar:hover .pillar__icon {
-  transform: translateY(-2px) scale(1.05);
+  transform: translateY(-2px) scale(1.06);
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(243, 215, 121, 0.62);
 }
 
 .pillar__title {
@@ -185,6 +307,8 @@ body.dark-mode .pillar:hover {
 }
 
 .pillar__levels {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -215,9 +339,16 @@ body.dark-mode .pillar:hover {
 
 .level {
   background: var(--bg-off-white);
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   padding: 18px 20px;
-  transition: background 0.2s;
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pillar:hover .level {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(201, 162, 41, 0.24);
 }
 
 @media (max-width: 768px) {
@@ -233,8 +364,38 @@ body.dark-mode .pillar:hover {
   }
 }
 
+html.dark-mode .level,
 body.dark-mode .level {
-  background: rgba(255,255,255,0.04);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+html.dark-mode .pillar:hover .level,
+body.dark-mode .pillar:hover .level {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(212, 168, 90, 0.28);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .pillar::after,
+  .pillar__header::after {
+    display: none !important;
+  }
+
+  .pillar:hover,
+  .pillar:focus-within {
+    background: var(--surface-card) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar::after,
+  .pillar__header::after {
+    transition: none !important;
+    transform: none !important;
+    opacity: 0 !important;
+  }
 }
 
 .level--ordinary .level__title {
